@@ -42,6 +42,8 @@ if ( Test-InteractiveShell ) {
 
     # My custom command aliases and functions
     Import-Module Emily.Commands
+
+    Set-Alias -Name find -Value "C:\Users\emily\scoop\shims\find.exe"
 }
 
 function gh {
