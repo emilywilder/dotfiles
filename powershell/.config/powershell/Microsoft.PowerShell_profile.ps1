@@ -33,6 +33,8 @@ function Set-Hooks() {
     # OMP
     $config = "~/.config/omp/catppuccin_frappe.omp.json"
     oh-my-posh init pwsh --config "$config" | Invoke-Expression
+
+    mise activate pwsh | Out-String | Invoke-Expression
 }
 
 if ( Test-InteractiveShell ) {
