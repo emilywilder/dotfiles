@@ -38,6 +38,7 @@ function Set-Hooks() {
 if ( Test-InteractiveShell ) {
     # env
     $env:SHELL = "pwsh"
+    $env:CLAUDE_CODE_USE_POWERSHELL_TOOL = 1
 
     Set-Paths
     Set-Readline
