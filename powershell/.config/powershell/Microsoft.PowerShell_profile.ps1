@@ -43,3 +43,28 @@ if ( Test-InteractiveShell ) {
     # My custom command aliases and functions
     Import-Module Emily.Commands
 }
+
+function gh {
+    $real = Get-Command gh -CommandType Application -ErrorAction Stop | Select-Object -First 1
+    if (-not $real) {
+        throw "GitHub CLI ('gh') was not found"
+    }
+
+    try {
+        $env:GH_TOKEN = op read "op://Private/znosqbt4fni7nbfg7u2fkoppfu/token"
+        if (-not $env:GH_TOKEN) {
+            throw "Failed to read the GitHub token from 1Password"
+        }
+
+        & $real.Source @args
+        if (-not $?) {
+            throw "gh exited unsuccessfully"
+        }
+    }
+    catch {
+        Write-Error $_
+    }
+    finally {
+        Remove-Item Env:GH_TOKEN -ErrorAction SilentlyContinue
+    }
+}
