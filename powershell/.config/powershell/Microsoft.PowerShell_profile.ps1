@@ -7,6 +7,8 @@ function Test-InteractiveShell() { [bool](Get-Module PSReadLine) }
 function Set-Paths() {
     # Paths
     $env:Path = (Join-Path $HOME .local share powershell Scripts) + ';' + $env:Path
+    $env:Path = (Join-Path $HOME bin) + ';' + $env:Path
+    $env:Path = (Join-Path $HOME .local bin) + ';' + $env:Path
 }
 
 function Set-Readline() {
