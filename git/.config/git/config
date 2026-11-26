@@ -12,11 +12,11 @@
 [init]
 	defaultBranch = main
 [commit]
-    verbose = true
+	verbose = true
 	gpgsign = true
 [gpg]
 	format = ssh
 [include]
-    path = local.config
+	path = local.config
 [gpg "ssh"]
 	allowedSignersFile = ~/.config/git/allowed_signers
