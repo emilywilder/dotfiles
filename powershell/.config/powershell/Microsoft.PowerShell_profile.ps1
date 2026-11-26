@@ -36,6 +36,9 @@ function Set-Hooks() {
 }
 
 if ( Test-InteractiveShell ) {
+    # env
+    $env:SHELL = "pwsh"
+
     Set-Paths
     Set-Readline
     Set-Hooks
