@@ -21,3 +21,18 @@ Set-PSReadLineOption -HistorySaveStyle SaveIncrementally
 
 # Completion
 # :: pwsh already has completion enabled (compinit)
+
+# Sources
+# :: home-manager
+# :: prompt
+# :: keybindings
+# :: aliases
+# :: functions
+# :: colors
+# :: direnv
+# :: atuin
+# :: plugins
+# :: wsl
+# :: just
+# :: glow
+# :: fzf
