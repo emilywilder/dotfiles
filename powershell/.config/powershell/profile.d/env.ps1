@@ -2,7 +2,7 @@
 # :: Scope: $PROFILE.CurrentUserAllHosts
 # :: Configuration for all shells
 # > XDG_* env vars
-# > PAGER env var
+# > PAGER and EDITOR env vars
 
 # XDG BDS: https://specifications.freedesktop.org/basedir-spec/latest/
 # user-specific data files
@@ -16,3 +16,7 @@ $env:XDG_CACHE_HOME = Join-Path $HOME .cache
 
 # less is more
 if (Get-Command less -ErrorAction SilentlyContinue) { $env:PAGER = 'less' }
+
+# nvim, falling back to vim
+if (Get-Command nvim -ErrorAction SilentlyContinue) { $env:EDITOR = 'nvim' }
+elseif (Get-Command vim -ErrorAction SilentlyContinue) { $env:EDITOR = 'vim' }
