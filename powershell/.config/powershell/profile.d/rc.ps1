@@ -26,6 +26,7 @@ Set-PSReadLineOption -HistorySaveStyle SaveIncrementally
 # :: home-manager
 # :: prompt
 # :: keybindings
+. (Join-Path $PSScriptRoot rc.d keybindings.ps1)
 # :: aliases
 # :: functions
 # :: colors

@@ -12,15 +12,6 @@ function Set-Paths() {
 }
 
 function Set-Readline() {
-    ## Start with emacs readline (this includes ^D exit)
-    Set-PSReadLineOption -EditMode Emacs
-
-    ## Use arrow keys to move between words
-    Set-PSReadlineKeyHandler -Key Ctrl+LeftArrow -Function BackwardWord
-    Set-PSReadlineKeyHandler -Key Ctrl+RightArrow -Function ForwardWord
-    Set-PSReadlineKeyHandler -Key Ctrl+a -Function BeginningOfLine
-    Set-PSReadlineKeyHandler -Key Ctrl+e -Function EndOfLine
-
     ## Put cursor at end of line for history selection
     Set-PSReadLineOption -HistorySearchCursorMovesToEnd
 }
