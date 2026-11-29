@@ -21,10 +21,6 @@ function Set-Readline() {
     Set-PSReadlineKeyHandler -Key Ctrl+a -Function BeginningOfLine
     Set-PSReadlineKeyHandler -Key Ctrl+e -Function EndOfLine
 
-    ## Set tab completion to emulate ZSH
-    ## Source: https://gist.github.com/MeganaD/fe3894b39697da767b8b19b3e0bc047b
-    Set-PSReadlineKeyHandler -Key Tab -Function MenuComplete
-
     ## Put cursor at end of line for history selection
     Set-PSReadLineOption -HistorySearchCursorMovesToEnd
 }
