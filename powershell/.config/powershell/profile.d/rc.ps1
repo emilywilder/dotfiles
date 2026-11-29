@@ -18,3 +18,6 @@ Set-PSReadLineKeyHandler -Key Tab -Function Complete
 # :: pwsh already has a dynamic prompt (PROMPT_SUBST)
 # :: commands to be appended to the history file, and new shells read history (SHARE_HISTORY)
 Set-PSReadLineOption -HistorySaveStyle SaveIncrementally
+
+# Completion
+# :: pwsh already has completion enabled (compinit)
