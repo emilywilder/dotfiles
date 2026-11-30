@@ -51,7 +51,7 @@ if (Get-Command nvim -ErrorAction Ignore) { Set-Alias -Name vi -Value nvim }
 function paths { $env:PATH -split [IO.Path]::PathSeparator }
 
 # use GNU diffutils for diff
-if (Get-Command diff.exe -ErrorAction Ignore) {
+if (Get-Command -CommandType Application -Name diff -ErrorAction Ignore) {
     Remove-BuiltinAlias diff
     function diff { diff.exe -u --color @args }
 }
