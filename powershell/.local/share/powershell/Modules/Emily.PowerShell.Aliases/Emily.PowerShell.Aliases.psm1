@@ -58,4 +58,11 @@ if ($IsWindows) {
     }
 }
 
+# shorthand for a better vi (aka: vi aye aye^H^H^H:q!)
+if (Test-Command -Name nvim) {
+    Set-Alias -Name vi -Value nvim
+} elseif (Test-Command -Name vim) {
+    Set-Alias -Name vi -Value vim
+}
+
 Export-ModuleMember -Function * -Alias *
