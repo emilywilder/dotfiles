@@ -31,7 +31,6 @@ Set-PSReadLineOption -HistorySaveStyle SaveIncrementally
 # :: prompt (using omp for now)
 . (Join-Path $PSScriptRoot rc.d omp.ps1)
 . (Join-Path $PSScriptRoot rc.d keybindings.ps1)
-. (Join-Path $PSScriptRoot rc.d aliases.ps1)
 # :: functions
 . (Join-Path $PSScriptRoot rc.d colors.ps1)
 . (Join-Path $PSScriptRoot rc.d direnv.ps1)
