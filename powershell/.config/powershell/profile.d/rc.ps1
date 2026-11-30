@@ -18,6 +18,8 @@ Remove-Variable HistoryFile, HistoryCount
 
 # Options
 # :: don't cycle through options (NO_AUTO_MENU)
+# :: this will be overridden by fzf later but this is the base functionality i want when
+# :: fzf isn't available (or PSFzf doesn't load)
 Set-PSReadLineKeyHandler -Key Tab -Function Complete
 # :: pwsh already has a dynamic prompt (PROMPT_SUBST)
 # :: commands to be appended to the history file, and new shells read history (SHARE_HISTORY)
