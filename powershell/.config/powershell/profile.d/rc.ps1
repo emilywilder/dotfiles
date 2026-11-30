@@ -45,3 +45,9 @@ Set-PSReadLineOption -HistorySaveStyle SaveIncrementally
 # Modules
 Import-Module Emily.Commands
 Import-Module Emily.PowerShell.Aliases
+(Get-Module Emily.PowerShell.Aliases).OnRemove = {
+    if ($IsWindows) {
+        Set-Alias ls Get-ChildItem -Scope Global -Option AllScope
+        Set-Alias diff Compare-Object -Scope Global -Option AllScope
+    }
+}

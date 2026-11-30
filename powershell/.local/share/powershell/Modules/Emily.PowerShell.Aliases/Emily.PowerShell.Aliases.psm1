@@ -74,10 +74,3 @@ if ($DiffCmd) {
 }
 
 Export-ModuleMember -Function * -Alias *
-
-$ExecutionContext.SessionState.Module.OnRemove = {
-    if ($IsWindows) {
-        Set-Alias ls Get-ChildItem -Scope Global
-        Set-Alias diff Compare-Object -Scope Global
-    }
-}
