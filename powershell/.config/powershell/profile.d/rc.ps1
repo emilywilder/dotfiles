@@ -41,6 +41,7 @@ Set-PSReadLineOption -HistorySaveStyle SaveIncrementally
 # :: plugins
 # :: wsl
 # :: just
+. (Join-Path $PSScriptRoot rc.d just.ps1)
 # :: glow
 . (Join-Path $PSScriptRoot rc.d glow.ps1)
 # :: fzf
