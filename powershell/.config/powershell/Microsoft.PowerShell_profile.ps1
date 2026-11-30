@@ -9,8 +9,12 @@ function gh {
         if (-not $env:GH_TOKEN) {
             throw "Failed to read the GitHub token from 1Password"
         }
-
-        & $real.Source @args
+        # use piped input if given
+        if ($MyInvocation.ExpectingInput) {
+            $input | & $real.Source @args
+        } else {
+            & $real.Source @args
+        }
         if (-not $?) {
             throw "gh exited unsuccessfully"
         }
