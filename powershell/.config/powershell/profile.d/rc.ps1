@@ -41,3 +41,7 @@ Set-PSReadLineOption -HistorySaveStyle SaveIncrementally
 # :: just
 # :: glow
 # :: fzf
+
+# Modules
+# :: My custom command aliases and functions
+Import-Module Emily.Commands

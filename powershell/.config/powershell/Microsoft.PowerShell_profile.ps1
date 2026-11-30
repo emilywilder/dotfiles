@@ -1,14 +1,3 @@
-# Tests whether this shell will show an interactive prompt (zsh: [[ -o interactive ]])
-# The console host only loads PSReadLine when it is going to show a prompt,
-# so this is false for `pwsh -Command` and `pwsh -File` but true for `pwsh -NoExit -Command`
-# [AI:Claude]
-function Test-InteractiveShell() { [bool](Get-Module PSReadLine) }
-
-if ( Test-InteractiveShell ) {
-    # My custom command aliases and functions
-    Import-Module Emily.Commands
-}
-
 function gh {
     $real = Get-Command gh -CommandType Application -ErrorAction Stop | Select-Object -First 1
     if (-not $real) {
