@@ -47,6 +47,8 @@ Set-PSReadLineOption -HistorySaveStyle SaveIncrementally
 . (Join-Path $PSScriptRoot rc.d glow.ps1)
 # :: fzf
 . (Join-Path $PSScriptRoot rc.d fzf.ps1)
+# :: mise
+. (Join-Path $PSScriptRoot rc.d mise.ps1)
 
 # Modules
 # :: My custom command aliases and functions
