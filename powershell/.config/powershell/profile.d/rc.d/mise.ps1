@@ -1,3 +1,3 @@
-if (Get-Command -CommandType Application -Name mise -ErrorAction SilentlyContinue) {
+if (Test-Command -Name mise) {
     mise activate pwsh | Out-String | Invoke-Expression
 }

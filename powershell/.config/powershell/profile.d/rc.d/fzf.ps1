@@ -1,4 +1,4 @@
-if (Get-Command -CommandType Application -Name fzf -ErrorAction SilentlyContinue) {
+if (Test-Command -Name fzf) {
     Import-Module -Name PSFzf
     if (Get-Module -Name PSFzf) {
         Set-PsFzfOption -TabExpansion

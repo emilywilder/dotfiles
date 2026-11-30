@@ -1,3 +1,3 @@
-if (Get-Command -CommandType Application -Name direnv -ErrorAction SilentlyContinue) {
+if (Test-Command -Name direnv) {
     direnv hook pwsh | Out-String | Invoke-Expression
 }

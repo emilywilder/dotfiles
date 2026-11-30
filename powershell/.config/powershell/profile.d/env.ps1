@@ -15,11 +15,11 @@ $env:XDG_STATE_HOME = Join-Path $HOME .local state
 $env:XDG_CACHE_HOME = Join-Path $HOME .cache
 
 # less is more
-if (Get-Command less -ErrorAction SilentlyContinue) { $env:PAGER = 'less' }
+if (Test-Command -Name less) { $env:PAGER = 'less' }
 
 # nvim, falling back to vim
-if (Get-Command nvim -ErrorAction SilentlyContinue) { $env:EDITOR = 'nvim' }
-elseif (Get-Command vim -ErrorAction SilentlyContinue) { $env:EDITOR = 'vim' }
+if (Test-Command -Name nvim) { $env:EDITOR = 'nvim' }
+elseif (Test-Command -Name vim) { $env:EDITOR = 'vim' }
 
 # let scripts know what shell we are using
 $env:SHELL = [Environment]::ProcessPath
