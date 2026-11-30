@@ -5,6 +5,7 @@
 # History
 # :: Set history file and length
 $HistoryFile = Join-Path $env:XDG_STATE_HOME powershell history
+# :: History entries (HISTSIZE)
 $HistoryCount = 12000
 # :: Ensure directory for $HistoryFile exists
 New-Item -ItemType Directory -Force -Path (Split-Path $HistoryFile) | Out-Null
