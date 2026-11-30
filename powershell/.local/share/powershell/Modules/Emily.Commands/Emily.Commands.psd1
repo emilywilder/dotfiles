@@ -7,13 +7,11 @@
     PowerShellVersion = '7.0'
 
     FunctionsToExport = @(
-        'ls', 'l', 'lsd', 'lss', 'lst'
         'paths'
-        'diff'
         'Format-Size'
         'dus'
     )
-    AliasesToExport   = @('l', 'vi')
+    AliasesToExport   = @()
     CmdletsToExport   = @()
     VariablesToExport = @()
 }
