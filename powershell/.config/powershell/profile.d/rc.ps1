@@ -24,7 +24,8 @@ Set-PSReadLineOption -HistorySaveStyle SaveIncrementally
 
 # Sources
 # :: home-manager
-# :: prompt
+# :: prompt (using omp for now)
+. (Join-Path $PSScriptRoot rc.d omp.ps1)
 # :: keybindings
 . (Join-Path $PSScriptRoot rc.d keybindings.ps1)
 # :: aliases
