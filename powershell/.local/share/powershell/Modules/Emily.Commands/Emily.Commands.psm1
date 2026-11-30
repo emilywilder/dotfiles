@@ -5,12 +5,12 @@
 # (aliases take precedence over functions during command lookup)
 # [AI:Claude]
 function Remove-BuiltinAlias([string]$Name) {
-    Remove-Item -Path "alias:$Name" -Force -ErrorAction SilentlyContinue
-    Remove-Alias -Name $Name -Scope Global -Force -ErrorAction SilentlyContinue
+    Remove-Item -Path "alias:$Name" -Force -ErrorAction Ignore
+    Remove-Alias -Name $Name -Scope Global -Force -ErrorAction Ignore
 }
 
 # ls
-if (Get-Command eza -ErrorAction SilentlyContinue) {
+if (Get-Command eza -ErrorAction Ignore) {
     # eza
 
     # use eza for ls and show icons
@@ -45,13 +45,13 @@ if (Get-Command eza -ErrorAction SilentlyContinue) {
 }
 
 # shorthand for nvim
-if (Get-Command nvim -ErrorAction SilentlyContinue) { Set-Alias -Name vi -Value nvim }
+if (Get-Command nvim -ErrorAction Ignore) { Set-Alias -Name vi -Value nvim }
 
 # show paths in top-down format
 function paths { $env:PATH -split [IO.Path]::PathSeparator }
 
 # use GNU diffutils for diff
-if (Get-Command diff.exe -ErrorAction SilentlyContinue) {
+if (Get-Command diff.exe -ErrorAction Ignore) {
     Remove-BuiltinAlias diff
     function diff { diff.exe -u --color @args }
 }
