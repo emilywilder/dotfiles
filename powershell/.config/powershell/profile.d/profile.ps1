@@ -1,6 +1,5 @@
 # env → [profile] → rc → login → logout
-# :: Scope: $PROFILE.CurrentUserAllHosts
-# :: Configuration for login shells
+# :: Configuration for login shells (all shells in pwsh)
 # > path variables
 
 $_path = @(

@@ -1,5 +1,4 @@
 # [env] → profile → rc → login → logout
-# :: Scope: $PROFILE.CurrentUserAllHosts
 # :: Configuration for all shells
 # > XDG_* env vars
 # > PAGER and EDITOR env vars

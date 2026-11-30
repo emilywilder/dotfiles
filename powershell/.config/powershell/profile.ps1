@@ -1,6 +1,5 @@
 # [env → profile] → rc → login → logout
-# :: $PROFILE.CurrentUserAllHosts
-# :: Configuration for all shells
+# :: Configuration for all shells (CurrentUserAllHosts)
 
 # Tests whether this shell will show an interactive prompt (zsh: [[ -o interactive ]])
 # The console host only loads PSReadLine when it is going to show a prompt,
@@ -20,11 +19,10 @@ function Test-Command([string]$Name) {
 . ( Join-Path $PSScriptRoot profile.d profile.ps1 )
 
 # env → profile → [rc → login] → logout
-# :: $PROFILE.CurrentUserCurrentHost
 if ( Test-InteractiveShell ) {
     # Configuration for interactive shells
     . ( Join-Path $PSScriptRoot profile.d rc.ps1 )
 
-    # Configuration for interactive login shells
+    # Configuration for interactive login shells (all shells in pwsh)
     . ( Join-Path $PSScriptRoot profile.d login.ps1 )
 }

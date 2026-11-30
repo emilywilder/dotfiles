@@ -1,6 +1,5 @@
 # env → profile → rc → [login] → logout
-# :: Scope: $PROFILE.CurrentUserCurrentHost
-# :: Configuration for interactive login shells
+# :: Configuration for interactive login shells (all shells in pwsh)
 # > environment variables for applications that don't need their own module
 #   and need to be interactive
 
