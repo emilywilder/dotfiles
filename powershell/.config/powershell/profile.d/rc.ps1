@@ -14,6 +14,8 @@ Set-PSReadLineOption -HistorySavePath $HistoryFile -MaximumHistoryCount $History
 # :: Put cursor at end of line for history selection
 Set-PSReadLineOption -HistorySearchCursorMovesToEnd
 
+Remove-Variable HistoryFile, HistoryCount
+
 # Options
 # :: don't cycle through options (NO_AUTO_MENU)
 Set-PSReadLineKeyHandler -Key Tab -Function Complete
