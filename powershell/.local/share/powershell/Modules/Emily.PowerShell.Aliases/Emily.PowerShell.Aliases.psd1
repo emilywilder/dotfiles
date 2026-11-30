@@ -6,8 +6,10 @@
     Description       = "Emily's custom command aliases"
     PowerShellVersion = '7.0'
 
-    FunctionsToExport = @()
-    AliasesToExport   = @()
+    FunctionsToExport = @(
+        'ls', 'l', 'lsd', 'lss', 'lst'
+    )
+    AliasesToExport   = @('l')
     CmdletsToExport   = @()
     VariablesToExport = @()
 }

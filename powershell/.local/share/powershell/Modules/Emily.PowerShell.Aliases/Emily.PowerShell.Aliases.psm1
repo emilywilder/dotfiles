@@ -13,3 +13,40 @@ function Remove-BuiltinAlias([string]$Name) {
 function Test-Command([string]$Name) {
     Get-Command -CommandType Application -Name $Name -ErrorAction Ignore
 }
+
+# ls
+if (Test-Command -Name eza) {
+    # eza
+
+    # :: use eza for ls and show icons
+    Remove-BuiltinAlias -Name ls
+    function ls { eza --icons=auto @args }
+
+    # :: quick long list
+    function l { ls -lhM --git @args }
+
+    # :: long list of directories
+    function lsd { l -D @args }
+
+    # :: long list sorted by size
+    function lss { l --sort=size --color-scale=size @args }
+
+    # :: long list sorted by mtime
+    function lst { l --sort=date --color-scale=age @args }
+} else {
+    # PowerShell approximations
+
+    # :: quick long list
+    Set-Alias -Name l -Value Get-ChildItem
+
+    # :: long list of directories
+    function lsd { Get-ChildItem -Directory @args }
+
+    # :: long list sorted by size
+    function lss { Get-ChildItem -File @args | Sort-Object Length }
+
+    # :: long list sorted by mtime
+    function lst { Get-ChildItem -File @args | Sort-Object LastWriteTime }
+}
+
+Export-ModuleMember -Function * -Alias *
