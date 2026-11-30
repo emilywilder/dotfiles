@@ -43,6 +43,5 @@ Set-PSReadLineOption -HistorySaveStyle SaveIncrementally
 . (Join-Path $PSScriptRoot rc.d mise.ps1)
 
 # Modules
-# :: These modules are defined in this repo and don't need to be imported
-# Emily.Commands
-# Emily.PowerShell.Aliases
+Import-Module Emily.Commands
+Import-Module Emily.PowerShell.Aliases
