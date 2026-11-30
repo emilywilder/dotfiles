@@ -1,32 +1,3 @@
-function gh {
-    $real = Get-Command gh -CommandType Application -ErrorAction Stop | Select-Object -First 1
-    if (-not $real) {
-        throw "GitHub CLI ('gh') was not found"
-    }
-
-    try {
-        $env:GH_TOKEN = op read "op://Private/znosqbt4fni7nbfg7u2fkoppfu/token"
-        if (-not $env:GH_TOKEN) {
-            throw "Failed to read the GitHub token from 1Password"
-        }
-        # use piped input if given
-        if ($MyInvocation.ExpectingInput) {
-            $input | & $real.Source @args
-        } else {
-            & $real.Source @args
-        }
-        if (-not $?) {
-            throw "gh exited unsuccessfully"
-        }
-    }
-    catch {
-        Write-Error $_
-    }
-    finally {
-        Remove-Item Env:GH_TOKEN -ErrorAction SilentlyContinue
-    }
-}
-
 function claude-box {
     param(
         [Parameter(Mandatory)][ValidatePattern('^[A-Za-z0-9._-]+$')][string]$Repo,

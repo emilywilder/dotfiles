@@ -53,3 +53,4 @@ Import-Module Emily.PowerShell.Aliases
         Set-Alias diff Compare-Object -Scope Global -Option AllScope
     }
 }
+Import-Module Emily.PowerShell.GitHub
