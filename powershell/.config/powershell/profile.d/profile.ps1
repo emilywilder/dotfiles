@@ -4,10 +4,12 @@
 # > path variables
 
 $_path = @(
-# home/bin
+# home based bin paths
     Join-Path $HOME bin
-# rust
+    Join-Path $HOME .local bin
     Join-Path $HOME .cargo bin
+# home based pwsh scripts
+    Join-Path $HOME .local share powershell Scripts
 )
 
 # macOS specific

@@ -4,20 +4,12 @@
 # [AI:Claude]
 function Test-InteractiveShell() { [bool](Get-Module PSReadLine) }
 
-function Set-Paths() {
-    # Paths
-    $env:Path = (Join-Path $HOME .local share powershell Scripts) + ';' + $env:Path
-    $env:Path = (Join-Path $HOME bin) + ';' + $env:Path
-    $env:Path = (Join-Path $HOME .local bin) + ';' + $env:Path
-}
-
 function Set-Readline() {
     ## Put cursor at end of line for history selection
     Set-PSReadLineOption -HistorySearchCursorMovesToEnd
 }
 
 if ( Test-InteractiveShell ) {
-    Set-Paths
     Set-Readline
 
     # My custom command aliases and functions
