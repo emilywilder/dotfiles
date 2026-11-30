@@ -65,4 +65,8 @@ if (Test-Command -Name nvim) {
     Set-Alias -Name vi -Value vim
 }
 
+# use unified and colored diff
+Remove-BuiltinAlias -Name diff
+function diff { & (Get-Command -CommandType Application -Name diff) -u --color @args }
+
 Export-ModuleMember -Function * -Alias *

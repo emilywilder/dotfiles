@@ -8,6 +8,7 @@
 
     FunctionsToExport = @(
         'ls', 'l', 'lsd', 'lss', 'lst'
+        'diff'
     )
     AliasesToExport   = @('l', 'find', 'vi')
     CmdletsToExport   = @()
