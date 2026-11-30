@@ -54,3 +54,4 @@ Import-Module Emily.PowerShell.Aliases
     }
 }
 Import-Module Emily.PowerShell.GitHub
+Import-Module Emily.PowerShell.Claude
