@@ -1,5 +1,5 @@
 if (Test-Command -Name fzf) {
-    Import-Module -Name PSFzf
+    Import-Module -Name PSFzf -ErrorAction Ignore
     if (Get-Module -Name PSFzf) {
         Set-PsFzfOption -TabExpansion
         # Start with visible preview on the right
