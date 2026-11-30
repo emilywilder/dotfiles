@@ -27,4 +27,5 @@ if (Test-Command -Name wslinfo) {
             Set-Item -LiteralPath "env:$key" -Value (wslpath -u $value)
         }
     }
+    Remove-Variable key, value
 }
