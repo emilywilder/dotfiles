@@ -22,3 +22,6 @@ elseif (Test-Command -Name vim) { $env:EDITOR = 'vim' }
 
 # let scripts know what shell we are using
 $env:SHELL = [Environment]::ProcessPath
+
+# pwsh has no equivalent for umask
+# umask 022
