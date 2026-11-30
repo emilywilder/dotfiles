@@ -42,6 +42,7 @@ Set-PSReadLineOption -HistorySaveStyle SaveIncrementally
 # :: just
 # :: glow
 # :: fzf
+. (Join-Path $PSScriptRoot rc.d fzf.ps1)
 
 # Modules
 # :: My custom command aliases and functions
