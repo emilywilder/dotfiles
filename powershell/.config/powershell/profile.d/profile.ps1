@@ -24,14 +24,20 @@ if ($IsMacOS) {
     )
 }
 
-$_path = @(
-# user specific paths
-    $_path
-# existing path without duplicates
-$env:PATH -split [IO.Path]::PathSeparator | Where-Object { $_ -notin $_path }
-)
+# ignore case on windows
+$comparer = $IsWindows ? [StringComparer]::OrdinalIgnoreCase : [StringComparer]::Ordinal
+# store paths in a HashSet (only stores unique values)
+$seen = [System.Collections.Generic.HashSet[String]]::new($comparer)
+$env:PATH = @(
+    # user specific paths
+        $_path
+    # existing paths
+        $env:PATH -split [System.IO.Path]::PathSeparator
+    ) |
+        # filter by whether we've seen the path before (using $seen's comparer).
+        # trim the end path char so we don't double count if one entry has it and another doesn't.
+        Where-Object { $_ -and $seen.Add($_.TrimEnd('/', '\')) } |
+        # join using path sep
+        Join-String -Separator ([System.IO.Path]::PathSeparator)
 
-# export path for child processes
-$env:PATH = $_path -join [IO.Path]::PathSeparator
-
-Remove-Variable _path
+Remove-Variable _path, comparer, seen
