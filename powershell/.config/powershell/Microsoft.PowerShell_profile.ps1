@@ -17,9 +17,6 @@ function Set-Readline() {
 }
 
 if ( Test-InteractiveShell ) {
-    # env
-    $env:CLAUDE_CODE_USE_POWERSHELL_TOOL = 1
-
     Set-Paths
     Set-Readline
 
