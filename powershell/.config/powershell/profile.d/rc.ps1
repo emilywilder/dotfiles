@@ -34,6 +34,7 @@ Set-PSReadLineOption -HistorySaveStyle SaveIncrementally
 . (Join-Path $PSScriptRoot rc.d aliases.ps1)
 # :: functions
 # :: colors
+. (Join-Path $PSScriptRoot rc.d colors.ps1)
 # :: direnv
 # :: atuin
 # :: plugins
