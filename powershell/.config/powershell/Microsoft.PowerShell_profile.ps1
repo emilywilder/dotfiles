@@ -16,10 +16,6 @@ function Set-Readline() {
     Set-PSReadLineOption -HistorySearchCursorMovesToEnd
 }
 
-function Set-Hooks() {
-    mise activate pwsh | Out-String | Invoke-Expression
-}
-
 if ( Test-InteractiveShell ) {
     # env
     $env:SHELL = "pwsh"
@@ -27,7 +23,6 @@ if ( Test-InteractiveShell ) {
 
     Set-Paths
     Set-Readline
-    Set-Hooks
 
     # My custom command aliases and functions
     Import-Module Emily.Commands
