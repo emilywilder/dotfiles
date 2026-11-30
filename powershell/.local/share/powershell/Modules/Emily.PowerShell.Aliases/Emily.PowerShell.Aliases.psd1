@@ -9,7 +9,7 @@
     FunctionsToExport = @(
         'ls', 'l', 'lsd', 'lss', 'lst'
     )
-    AliasesToExport   = @('l')
+    AliasesToExport   = @('l', 'find')
     CmdletsToExport   = @()
     VariablesToExport = @()
 }

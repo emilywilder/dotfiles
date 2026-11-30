@@ -49,4 +49,13 @@ if (Test-Command -Name eza) {
     function lst { Get-ChildItem -File @args | Sort-Object LastWriteTime }
 }
 
+# Windows specific aliases
+if ($IsWindows) {
+    # find
+    $ScoopFind = Get-Command  -CommandType Application -Name find | Where-Object -Property Source -Match  'scoop'
+    if ($ScoopFind) {
+        Set-Alias -Name find -Value $ScoopFind.Source
+    }
+}
+
 Export-ModuleMember -Function * -Alias *
