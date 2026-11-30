@@ -48,7 +48,7 @@ if (Get-Command eza -ErrorAction SilentlyContinue) {
 if (Get-Command nvim -ErrorAction SilentlyContinue) { Set-Alias -Name vi -Value nvim }
 
 # show paths in top-down format
-function paths { $env:Path -split [IO.Path]::PathSeparator }
+function paths { $env:PATH -split [IO.Path]::PathSeparator }
 
 # use GNU diffutils for diff
 if (Get-Command diff.exe -ErrorAction SilentlyContinue) {
