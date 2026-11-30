@@ -51,10 +51,11 @@ if (Test-Command -Name eza) {
 
 # Windows specific aliases
 if ($IsWindows) {
+    $scoopRoot = $env:SCOOP ?? (Join-Path $HOME scoop)
     # find
-    $ScoopFind = Get-Command  -CommandType Application -Name find | Where-Object -Property Source -Match  'scoop'
-    if ($ScoopFind) {
-        Set-Alias -Name find -Value $ScoopFind.Source
+    $scoopFind = Join-Path $scoopRoot shims find.exe
+    if (Test-Path $scoopFind -PathType Leaf) {
+        Set-Alias -Name find -Value $scoopFind
     }
 }
 
