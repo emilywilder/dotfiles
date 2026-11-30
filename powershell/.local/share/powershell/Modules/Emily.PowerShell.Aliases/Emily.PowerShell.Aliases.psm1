@@ -67,7 +67,10 @@ if (Test-Command -Name nvim) {
 }
 
 # use unified and colored diff
-Remove-BuiltinAlias -Name diff
-function diff { & (Get-Command -CommandType Application -Name diff) -u --color @args }
+$DiffCmd = Get-Command -CommandType Application -Name diff -ErrorAction Ignore | Select-Object -First 1
+if ($DiffCmd) {
+    Remove-BuiltinAlias -Name diff
+    function diff { & $DiffCmd.Source -u --color @args }
+}
 
 Export-ModuleMember -Function * -Alias *
