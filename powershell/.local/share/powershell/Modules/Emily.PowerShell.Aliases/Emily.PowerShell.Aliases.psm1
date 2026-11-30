@@ -11,7 +11,7 @@ function Remove-BuiltinAlias([string]$Name) {
 
 # Test if a command exists
 function Test-Command([string]$Name) {
-    Get-Command -CommandType Application -Name $Name -ErrorAction Ignore
+    [bool](Get-Command -CommandType Application -Name $Name -ErrorAction Ignore)
 }
 
 # ls

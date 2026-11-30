@@ -9,7 +9,7 @@ function Test-InteractiveShell() { [bool](Get-Module PSReadLine) }
 
 # Test if a command exists
 function Test-Command([string]$Name) {
-    Get-Command -CommandType Application -Name $Name -ErrorAction Ignore
+    [bool](Get-Command -CommandType Application -Name $Name -ErrorAction Ignore)
 }
 
 # Configuration for all shells
