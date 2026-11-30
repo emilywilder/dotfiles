@@ -22,4 +22,4 @@ if (Get-Command nvim -ErrorAction SilentlyContinue) { $env:EDITOR = 'nvim' }
 elseif (Get-Command vim -ErrorAction SilentlyContinue) { $env:EDITOR = 'vim' }
 
 # let scripts know what shell we are using
-$env:SHELL = "pwsh"
+$env:SHELL = [Environment]::ProcessPath
