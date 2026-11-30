@@ -1,24 +1,27 @@
-if (Test-Command -Name wslpath) {
-    # c:
-    $env:SystemDrive = Join-Path / mnt c
+if (Test-Command -Name wslinfo) {
+    function Get-WindowsPathFromEnv ([String]$Name) {
+        wslpath -u (cmd.exe /c "echo %${Name}%" 2>$null).Trim()
+    }
 
-    # ProgramData
-    $env:ProgramData = Join-Path $env:SystemDrive ProgramData
-    $env:ALLUSERSPROFILE = $env:ProgramData
-
+    $EnvPaths = @(
+        'ProgramData'
     # user profile paths
-    $env:USERPROFILE = Join-Path $env:SystemDrive Users $env:USERNAME
-    $env:APPDATA = Join-Path $env:USERPROFILE AppData Roaming
-    $env:LOCALAPPDATA = Join-Path $env:USERPROFILE AppData Local
-    $env:OneDrive = Join-Path $env:USERPROFILE OneDrive
-
+        'ALLUSERSPROFILE'
+        'USERPROFILE'
+        'APPDATA'
+        'LOCALAPPDATA'
+        'OneDrive'
     # Program Files
-    $env:ProgramFiles = Join-Path $env:SystemDrive "Program Files"
-    $env:ProgramW6432 = $env:ProgramFiles
-    $env:CommonProgramFiles = Join-Path $env:ProgramFiles "Common Files"
-    $env:CommonProgramW6432 = $env:CommonProgramFiles
-
+        'ProgramFiles'
+        'ProgramW6432'
+        'CommonProgramFiles'
+        'CommonProgramW6432'
     # Program Files (x86)
-    ${env:ProgramFiles(x86)} = Join-Path $env:SystemDrive "Program Files (x86)"
-    ${env:CommonProgramFiles(x86)} = Join-Path ${env:ProgramFiles(x86)} "Common Files"
+        'ProgramFiles(x86)'
+        'CommonProgramFiles(x86)'
+    )
+
+    foreach ($Path in $EnvPaths) {
+        Set-Item -LiteralPath "env:$Path" -Value (Get-WindowsPathFromEnv -Name $Path)
+    }
 }
