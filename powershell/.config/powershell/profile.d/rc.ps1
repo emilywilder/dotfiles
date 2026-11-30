@@ -29,6 +29,7 @@ Set-PSReadLineOption -HistorySaveStyle SaveIncrementally
 # :: keybindings
 . (Join-Path $PSScriptRoot rc.d keybindings.ps1)
 # :: aliases
+. (Join-Path $PSScriptRoot rc.d aliases.ps1)
 # :: functions
 # :: colors
 # :: direnv
