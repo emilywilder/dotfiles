@@ -4,14 +4,7 @@
 # [AI:Claude]
 function Test-InteractiveShell() { [bool](Get-Module PSReadLine) }
 
-function Set-Readline() {
-    ## Put cursor at end of line for history selection
-    Set-PSReadLineOption -HistorySearchCursorMovesToEnd
-}
-
 if ( Test-InteractiveShell ) {
-    Set-Readline
-
     # My custom command aliases and functions
     Import-Module Emily.Commands
 }

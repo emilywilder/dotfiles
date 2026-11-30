@@ -11,6 +11,8 @@ $HistoryCount = 12000
 New-Item -ItemType Directory -Force -Path (Split-Path $HistoryFile) | Out-Null
 # :: Set history options
 Set-PSReadLineOption -HistorySavePath $HistoryFile -MaximumHistoryCount $HistoryCount
+# :: Put cursor at end of line for history selection
+Set-PSReadLineOption -HistorySearchCursorMovesToEnd
 
 # Options
 # :: don't cycle through options (NO_AUTO_MENU)
