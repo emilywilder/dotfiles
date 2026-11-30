@@ -1,8 +1,4 @@
 if (Test-Command -Name wslinfo) {
-    function Get-WindowsPathFromEnv ([String]$Name) {
-        wslpath -u (cmd.exe /c "echo %${Name}%" 2>$null).Trim()
-    }
-
     $EnvPaths = @(
         'ProgramData'
     # user profile paths
@@ -21,7 +17,14 @@ if (Test-Command -Name wslinfo) {
         'CommonProgramFiles(x86)'
     )
 
-    foreach ($Path in $EnvPaths) {
-        Set-Item -LiteralPath "env:$Path" -Value (Get-WindowsPathFromEnv -Name $Path)
+    # get all env variable info in one pass
+    (cmd.exe /c set 2>$null) | % {
+        # split into k,v pairs
+        $key, $value = $_.Split('=')
+        # check if the key is a path we want
+        if ($key -in $EnvPaths -and $value) {
+            # set env var
+            Set-Item -LiteralPath "env:$key" -Value (wslpath -u $value)
+        }
     }
 }
