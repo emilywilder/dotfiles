@@ -46,12 +46,13 @@ Set-PSReadLineOption -HistorySaveStyle SaveIncrementally
 
 # Modules
 Import-Module Emily.PowerShell.Aliases
+Import-Module Emily.PowerShell.Functions
+Import-Module Emily.PowerShell.GitHub
+Import-Module Emily.PowerShell.Claude
+# :: Module cleanup
 (Get-Module Emily.PowerShell.Aliases).OnRemove = {
     if ($IsWindows) {
         Set-Alias ls Get-ChildItem -Scope Global -Option AllScope
         Set-Alias diff Compare-Object -Scope Global -Option AllScope
     }
 }
-Import-Module Emily.PowerShell.Functions
-Import-Module Emily.PowerShell.GitHub
-Import-Module Emily.PowerShell.Claude
