@@ -3,7 +3,10 @@
 # security check op before trusting it
 function Get-TrustedOp {
     if (-not $script:op) {
-        $cmd = Get-Command op -CommandType Application | Select-Object -First 1
+        $cmd = Get-Command op -CommandType Application -ErrorAction Ignore | Select-Object -First 1
+        if (-not $cmd) {
+            throw '1Password CLI (op) not found'
+        }
         if ($IsWindows) {
             $sig = Get-AuthenticodeSignature $cmd.Source
             if ($sig.Status -ne 'Valid' -or $sig.SignerCertificate.Subject -notmatch 'AgileBits') {
