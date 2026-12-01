@@ -9,7 +9,10 @@ function Get-TrustedOp {
         }
         if ($IsWindows) {
             $sig = Get-AuthenticodeSignature $cmd.Source
-            if ($sig.Status -ne 'Valid' -or $sig.SignerCertificate.Subject -notmatch 'AgileBits') {
+            if (
+                $sig.Status -ne 'Valid' -or
+                $sig.SignerCertificate.GetNameInfo('SimpleName', $false) -ne 'AgileBits'
+            ) {
                 throw "untrusted op: $( $cmd.Source )"
             }
         }
