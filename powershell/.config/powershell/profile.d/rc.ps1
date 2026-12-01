@@ -29,7 +29,7 @@ Set-PSReadLineOption -HistorySaveStyle SaveIncrementally
 # :: pwsh already has completion enabled (compinit)
 
 # Sources
-# :: home-manager
+. (Join-Path $PSScriptRoot rc.d home-manager.ps1)
 # :: prompt (using omp for now)
 . (Join-Path $PSScriptRoot rc.d omp.ps1)
 . (Join-Path $PSScriptRoot rc.d keybindings.ps1)
