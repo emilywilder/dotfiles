@@ -16,15 +16,9 @@ function gh {
         } else {
             & $op @argv
         }
-        if (-not $?) {
-            throw "gh exited unsuccessfully"
-        }
-    }
-    catch {
-        Write-Error $_
     }
     finally {
-        Remove-Item Env:GH_TOKEN -ErrorAction SilentlyContinue
+        Remove-Item Env:GH_TOKEN -ErrorAction Ignore
     }
 }
 
