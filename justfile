@@ -1,6 +1,7 @@
 #!/usr/bin/env just --justfile
 
 set shell := ["zsh", "-cu"]
+set windows-shell := ["pwsh.exe", "-NoLogo", "-Command"]
 
 # Module for GNU stow recipes.
 [unix]
@@ -19,3 +20,12 @@ install: git::install stow::install
 
 [unix]
 uninstall: stow::uninstall git::uninstall
+
+# Run all tests.
+[group("tests")]
+test: test-pwsh
+
+# Run the PowerShell (Pester) tests, e.g. `just test-pwsh -Tag Unit`.
+[group("tests")]
+test-pwsh *ARGS:
+    pwsh -NoProfile -File .tests/powershell/Invoke-Tests.ps1 {{ARGS}}
