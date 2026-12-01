@@ -9,7 +9,7 @@
 $env:LESS = '-FR'
 
 # ask-copilot
-$env:ASK_COPILOT_OP_REF = "op://Private/GitHub Copilot Requests/token"
+$env:ASK_COPILOT_OP_REF = "op://Private/ayfhqvevcng77zzehuvgiaa3ey/token"
 
 # Claude Code options
 $env:CLAUDE_CODE_USE_POWERSHELL_TOOL = 1
