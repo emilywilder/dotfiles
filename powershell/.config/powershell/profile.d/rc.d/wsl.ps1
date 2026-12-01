@@ -1,5 +1,5 @@
 if (Test-Command -Name wslinfo) {
-    $EnvPaths = @(
+    $WinPaths = @(
         'ProgramData'
     # user profile paths
         'ALLUSERSPROFILE'
@@ -22,10 +22,10 @@ if (Test-Command -Name wslinfo) {
         # split into k,v pairs
         $key, $value = $_.Split('=')
         # check if the key is a path we want
-        if ($key -in $EnvPaths -and $value) {
+        if ($key -in $WinPaths -and $value) {
             # set env var
             Set-Item -LiteralPath "env:$key" -Value (wslpath -u $value)
         }
     }
-    Remove-Variable key, value
+    Remove-Variable key, value, WinPaths
 }
