@@ -1,4 +1,4 @@
-if (Test-Command -Name wslinfo) {
+if ( (Test-Command wslinfo) -and (Test-Command cmd.exe) ) {
     $WinPaths = @(
         'ProgramData'
     # user profile paths
