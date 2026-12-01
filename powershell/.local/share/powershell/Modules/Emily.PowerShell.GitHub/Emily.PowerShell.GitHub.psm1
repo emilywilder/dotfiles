@@ -3,6 +3,16 @@
 function gh {
     $real = (Get-Command gh -CommandType Application -ErrorAction Stop | Select-Object -First 1).Source
 
+    # GitHub tokens only ever come from 1Password. One already in the environment
+    # came from somewhere else (a file, a leaked export), so drop it rather than let gh or children see it.
+    # Done before Get-TrustedOp so a stray token is removed even when op is rejected.
+    foreach ($name in 'GH_TOKEN', 'GITHUB_TOKEN') {
+        if (Test-Path "Env:$name") {
+            Write-Warning "Removed $name from the environment: GitHub tokens must come from 1Password"
+            Remove-Item "Env:$name"
+        }
+    }
+
     $op = Get-TrustedOp
 
     # op run resolves every op:// reference in its environment and passes all of them to the child.
