@@ -5,7 +5,16 @@ function gh {
 
     $op = Get-TrustedOp
 
+    # op run resolves every op:// reference in its environment and passes all of them to the child.
+    # Hide the others (e.g. ASK_COPILOT_OP_REF) so gh gets only its own token, and a broken
+    # reference elsewhere can't make gh fail. References aren't secrets, so they're restored afterwards.
+    $hidden = @{}
     try {
+        foreach ($var in Get-ChildItem Env: | Where-Object Value -like '*op://*') {
+            $hidden[$var.Name] = $var.Value
+            Remove-Item "Env:$($var.Name)"
+        }
+
         # Only the op:// reference is set here; op run resolves it inside the child,
         # so the token never enters this process's environment or memory
         $env:GH_TOKEN = "op://Private/znosqbt4fni7nbfg7u2fkoppfu/token"
@@ -20,6 +29,9 @@ function gh {
     }
     finally {
         Remove-Item Env:GH_TOKEN -ErrorAction Ignore
+        foreach ($name in $hidden.Keys) {
+            Set-Item "Env:$name" $hidden[$name]
+        }
     }
 }
 
