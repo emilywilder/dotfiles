@@ -11,5 +11,5 @@
     CmdletsToExport   = @()
     VariablesToExport = @()
 
-    RequiredModules = @('Emily.Powershell.Common')
+    RequiredModules = @('Emily.PowerShell.Common')
 }
