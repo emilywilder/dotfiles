@@ -31,7 +31,7 @@ if ( Test-InteractiveShell ) {
     # now, read the file with .NET, and run it in a fresh runspace instead.
     # [AI:Claude]
     $logout = Join-Path $PSScriptRoot profile.d logout.ps1
-    Register-EngineEvent PowerShell.Exiting -Action {
+    $null = Register-EngineEvent PowerShell.Exiting -Action {
         # Checked at exit, not at startup, so a logout.ps1 created during the session still runs.
         # File.Exists is .NET, so it works in the closing runspace where Test-Path would not.
         if ( [System.IO.File]::Exists($logout) ) {
