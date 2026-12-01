@@ -1,5 +1,10 @@
 # Emily.PowerShell.Common Module
 
+# profile.ps1 imports this in every shell, so keep it cheap to load:
+# only function definitions (no top-level code), no RequiredModules,
+# and list each function by name in FunctionsToExport
+# Revisit if this needs to do anything outside of these considerations.
+
 # Test if a command exists
 function Test-Command([string]$Name) {
     [bool](Get-Command -CommandType Application -Name $Name -ErrorAction Ignore)

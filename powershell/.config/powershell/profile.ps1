@@ -7,10 +7,8 @@
 # [AI:Claude]
 function Test-InteractiveShell() { [bool](Get-Module PSReadLine) }
 
-# Test if a command exists
-function Test-Command([string]$Name) {
-    [bool](Get-Command -CommandType Application -Name $Name -ErrorAction Ignore)
-}
+# Helpers used throughout startup (Test-Command), loaded in every shell
+Import-Module Emily.PowerShell.Common
 
 # Configuration for all shells
 . ( Join-Path $PSScriptRoot profile.d env.ps1 )
