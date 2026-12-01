@@ -1,5 +1,5 @@
-# Emily.Commands Module
-# My custom command aliases and functions
+# Emily.PowerShell.Functions Module
+# My custom utility functions
 
 # show paths in top-down format
 function paths { $env:PATH -split [IO.Path]::PathSeparator }

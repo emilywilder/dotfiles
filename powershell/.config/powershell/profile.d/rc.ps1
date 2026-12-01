@@ -33,7 +33,7 @@ Set-PSReadLineOption -HistorySaveStyle SaveIncrementally
 # :: prompt (using omp for now)
 . (Join-Path $PSScriptRoot rc.d omp.ps1)
 . (Join-Path $PSScriptRoot rc.d keybindings.ps1)
-# :: functions
+# :: functions (using Emily.PowerShell.Functions)
 . (Join-Path $PSScriptRoot rc.d colors.ps1)
 . (Join-Path $PSScriptRoot rc.d direnv.ps1)
 . (Join-Path $PSScriptRoot rc.d atuin.ps1)
@@ -45,7 +45,6 @@ Set-PSReadLineOption -HistorySaveStyle SaveIncrementally
 . (Join-Path $PSScriptRoot rc.d mise.ps1)
 
 # Modules
-Import-Module Emily.Commands
 Import-Module Emily.PowerShell.Aliases
 (Get-Module Emily.PowerShell.Aliases).OnRemove = {
     if ($IsWindows) {
@@ -53,5 +52,6 @@ Import-Module Emily.PowerShell.Aliases
         Set-Alias diff Compare-Object -Scope Global -Option AllScope
     }
 }
+Import-Module Emily.PowerShell.Functions
 Import-Module Emily.PowerShell.GitHub
 Import-Module Emily.PowerShell.Claude
