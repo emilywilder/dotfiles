@@ -5,6 +5,14 @@
 # and list each function by name in FunctionsToExport
 # Revisit if this needs to do anything outside of these considerations.
 
+# Tests whether this shell will show an interactive prompt (zsh: [[ -o interactive ]])
+# The console host only loads PSReadLine when it is going to show a prompt,
+# so this is false for `pwsh -Command` and `pwsh -File` but true for `pwsh -NoExit -Command`
+# [AI:Claude]
+function Test-InteractiveShell() {
+    [bool](Get-Module PSReadLine)
+}
+
 # Test if a command exists
 function Test-Command([string]$Name) {
     [bool](Get-Command -CommandType Application -Name $Name -ErrorAction Ignore)

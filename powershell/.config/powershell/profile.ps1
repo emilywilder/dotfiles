@@ -1,12 +1,6 @@
 # [env → profile] → rc → login → logout
 # :: Configuration for all shells (CurrentUserAllHosts)
 
-# Tests whether this shell will show an interactive prompt (zsh: [[ -o interactive ]])
-# The console host only loads PSReadLine when it is going to show a prompt,
-# so this is false for `pwsh -Command` and `pwsh -File` but true for `pwsh -NoExit -Command`
-# [AI:Claude]
-function Test-InteractiveShell() { [bool](Get-Module PSReadLine) }
-
 # Helpers used throughout startup (Test-Command), loaded in every shell
 Import-Module Emily.PowerShell.Common
 

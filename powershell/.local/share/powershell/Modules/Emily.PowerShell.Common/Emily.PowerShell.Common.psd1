@@ -7,7 +7,7 @@
     PowerShellVersion = '7.0'
 
     FunctionsToExport = @(
-        'Test-Command'
+        'Test-InteractiveShell', 'Test-Command'
         'Get-TrustedOp'
     )
     AliasesToExport   = @()
