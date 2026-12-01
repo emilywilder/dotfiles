@@ -1,12 +1,15 @@
 # Emily.PowerShell.GitHub Module
 
 # security check op before trusting it
-$script:op = Get-Command op -CommandType Application | Select-Object -First 1
-if ($IsWindows) {
-    $sig = Get-AuthenticodeSignature $script:op.Source
-    if ($sig.Status -ne 'Valid' -or $sig.SignerCertificate.Subject -notmatch 'AgileBits') {
-        throw "untrusted op: $($script:op.Source)"
+function Get-TrustedOp {
+    $cmd = Get-Command op -CommandType Application | Select-Object -First 1
+    if ($IsWindows) {
+        $sig = Get-AuthenticodeSignature $cmd.Source
+        if ($sig.Status -ne 'Valid' -or $sig.SignerCertificate.Subject -notmatch 'AgileBits') {
+            throw "untrusted op: $( $cmd.Source )"
+        }
     }
+    $cmd.Source
 }
 
 # Test if a command exists
@@ -21,7 +24,7 @@ function gh {
     }
 
     try {
-        $env:GH_TOKEN = & $script:op.Source read "op://Private/znosqbt4fni7nbfg7u2fkoppfu/token"
+        $env:GH_TOKEN = & (Get-TrustedOp) read "op://Private/znosqbt4fni7nbfg7u2fkoppfu/token"
         if (-not $env:GH_TOKEN) {
             throw "Failed to read the GitHub token from 1Password"
         }
