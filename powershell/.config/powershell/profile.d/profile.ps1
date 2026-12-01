@@ -15,10 +15,10 @@ $_path = @(
 if ($IsMacOS) {
     $_path += @(
     # MacPorts
-        Join-Path opt local bin
-        Join-Path opt local sbin
+        Join-Path / opt local bin
+        Join-Path / opt local sbin
     # texlive
-        Join-Path Library TeX texbin
+        Join-Path / Library TeX texbin
     # JetBrains Toolbox
         Join-Path $HOME Library 'Application Support' JetBrains Toolbox scripts
     )
