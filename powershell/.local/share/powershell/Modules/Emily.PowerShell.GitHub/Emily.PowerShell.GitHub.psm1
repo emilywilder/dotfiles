@@ -1,7 +1,7 @@
 # Emily.PowerShell.GitHub Module
 
 function gh {
-    $real = Get-Command gh -CommandType Application -ErrorAction Stop | Select-Object -First 1
+    $real = (Get-Command gh -CommandType Application -ErrorAction Stop | Select-Object -First 1).Source
 
     try {
         $env:GH_TOKEN = & (Get-TrustedOp) read "op://Private/znosqbt4fni7nbfg7u2fkoppfu/token"
@@ -10,9 +10,9 @@ function gh {
         }
         # use piped input if given
         if ($MyInvocation.ExpectingInput) {
-            $input | & $real.Source @args
+            $input | & $real @args
         } else {
-            & $real.Source @args
+            & $real @args
         }
         if (-not $?) {
             throw "gh exited unsuccessfully"
