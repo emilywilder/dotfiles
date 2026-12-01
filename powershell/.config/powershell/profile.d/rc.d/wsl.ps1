@@ -20,7 +20,7 @@ if (Test-Command -Name wslinfo) {
     # get all env variable info in one pass
     (cmd.exe /c set 2>$null) | % {
         # split into k,v pairs
-        $key, $value = $_.Split('=')
+        $key, $value = $_.Split('=', 2)
         # check if the key is a path we want
         if ($key -in $WinPaths -and $value) {
             # set env var
