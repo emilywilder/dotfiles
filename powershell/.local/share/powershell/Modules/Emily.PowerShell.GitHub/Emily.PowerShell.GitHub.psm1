@@ -2,14 +2,17 @@
 
 # security check op before trusting it
 function Get-TrustedOp {
-    $cmd = Get-Command op -CommandType Application | Select-Object -First 1
-    if ($IsWindows) {
-        $sig = Get-AuthenticodeSignature $cmd.Source
-        if ($sig.Status -ne 'Valid' -or $sig.SignerCertificate.Subject -notmatch 'AgileBits') {
-            throw "untrusted op: $( $cmd.Source )"
+    if (-not $script:op) {
+        $cmd = Get-Command op -CommandType Application | Select-Object -First 1
+        if ($IsWindows) {
+            $sig = Get-AuthenticodeSignature $cmd.Source
+            if ($sig.Status -ne 'Valid' -or $sig.SignerCertificate.Subject -notmatch 'AgileBits') {
+                throw "untrusted op: $( $cmd.Source )"
+            }
         }
+        $script:op = $cmd.Source
     }
-    $cmd.Source
+    return $script:op
 }
 
 # Test if a command exists
