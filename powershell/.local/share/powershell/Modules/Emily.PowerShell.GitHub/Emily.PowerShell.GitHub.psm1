@@ -3,16 +3,18 @@
 function gh {
     $real = (Get-Command gh -CommandType Application -ErrorAction Stop | Select-Object -First 1).Source
 
+    $op = Get-TrustedOp
+
     try {
-        $env:GH_TOKEN = & (Get-TrustedOp) read "op://Private/znosqbt4fni7nbfg7u2fkoppfu/token"
-        if (-not $env:GH_TOKEN) {
-            throw "Failed to read the GitHub token from 1Password"
-        }
+        # Only the op:// reference is set here; op run resolves it inside the child,
+        # so the token never enters this process's environment or memory
+        $env:GH_TOKEN = "op://Private/znosqbt4fni7nbfg7u2fkoppfu/token"
+        $argv = @('run', '--', $real) + $args
         # use piped input if given
         if ($MyInvocation.ExpectingInput) {
-            $input | & $real @args
+            $input | & $op @argv
         } else {
-            & $real @args
+            & $op @argv
         }
         if (-not $?) {
             throw "gh exited unsuccessfully"
