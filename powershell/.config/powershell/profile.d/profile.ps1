@@ -40,4 +40,14 @@ $env:PATH = @(
         # join using path sep
         Join-String -Separator ([System.IO.Path]::PathSeparator)
 
+# mise rebuilds PATH from __MISE_ORIG_PATH, which a shell inherits from its parent with the
+# parent's duplicates still in it. Clean it the same way, or mise puts the duplicates back.
+# [AI:Claude]
+if ($env:__MISE_ORIG_PATH) {
+    $seen = [System.Collections.Generic.HashSet[String]]::new($comparer)
+    $env:__MISE_ORIG_PATH = $env:__MISE_ORIG_PATH -split [System.IO.Path]::PathSeparator |
+        Where-Object { $_ -and $seen.Add($_.TrimEnd('/', '\')) } |
+        Join-String -Separator ([System.IO.Path]::PathSeparator)
+}
+
 Remove-Variable _path, comparer, seen
