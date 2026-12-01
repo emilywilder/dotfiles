@@ -9,11 +9,6 @@ function Remove-BuiltinAlias([string]$Name) {
     Remove-Alias -Name $Name -Scope Global -Force -ErrorAction Ignore
 }
 
-# Test if a command exists
-function Test-Command([string]$Name) {
-    [bool](Get-Command -CommandType Application -Name $Name -ErrorAction Ignore)
-}
-
 # ls
 if (Test-Command -Name eza) {
     # eza

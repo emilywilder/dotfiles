@@ -13,4 +13,6 @@
     AliasesToExport   = @('l', 'find', 'vi')
     CmdletsToExport   = @()
     VariablesToExport = @()
+
+    RequiredModules = @('Emily.Powershell.Common')
 }
