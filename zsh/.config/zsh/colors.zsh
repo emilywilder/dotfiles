@@ -9,7 +9,7 @@ export CLICOLOR
 
 # set and export LS_COLORS with dircolors if available
 if which dircolors >/dev/null; then
-    eval $(dircolors $ZDOTDIR/emily256.dircolors)
+    eval $(dircolors $XDG_CONFIG_HOME/dircolors/emily256.dircolors)
 fi
 
 # eza
