@@ -26,23 +26,7 @@ if ( Test-InteractiveShell ) {
     # Configuration for interactive login shells (all shells in pwsh)
     . ( Join-Path $PSScriptRoot profile.d login.ps1 )
 
-    # The runspace is already Closing when PowerShell.Exiting fires, so pipeline
-    # commands (dot-sourcing, Join-Path) fail inside the action. Resolve the path
-    # now, read the file with .NET, and run it in a fresh runspace instead.
-    # [AI:Claude]
-    $logout = Join-Path $PSScriptRoot profile.d logout.ps1
-    $null = Register-EngineEvent PowerShell.Exiting -Action {
-        # Checked at exit, not at startup, so a logout.ps1 created during the session still runs.
-        # File.Exists is .NET, so it works in the closing runspace where Test-Path would not.
-        if ( [System.IO.File]::Exists($logout) ) {
-            try {
-                $ps = [System.Management.Automation.PowerShell]::Create()
-                [void]$ps.AddScript([System.IO.File]::ReadAllText($logout))
-                $ps.Invoke() | ForEach-Object { [Console]::Error.WriteLine([string]$_) }
-                $ps.Dispose()
-            } catch {
-                [Console]::Error.WriteLine("Logout failed: $_")
-            }
-        }
-    }
+    # Configuration for logging out of interactive login shells
+    # Run with & (not dot-sourced): it only registers an exit hook, so it needs no global scope
+    & ( Join-Path $PSScriptRoot profile.d Register-Logout.ps1 )
 }
