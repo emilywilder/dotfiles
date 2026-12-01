@@ -2,9 +2,6 @@
 
 function gh {
     $real = Get-Command gh -CommandType Application -ErrorAction Stop | Select-Object -First 1
-    if (-not $real) {
-        throw "GitHub CLI ('gh') was not found"
-    }
 
     try {
         $env:GH_TOKEN = & (Get-TrustedOp) read "op://Private/znosqbt4fni7nbfg7u2fkoppfu/token"
