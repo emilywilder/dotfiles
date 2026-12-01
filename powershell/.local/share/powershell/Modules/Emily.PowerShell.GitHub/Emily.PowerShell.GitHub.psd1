@@ -10,4 +10,6 @@
     AliasesToExport   = @()
     CmdletsToExport   = @()
     VariablesToExport = @()
+
+    RequiredModules = @('Emily.Powershell.Common')
 }
