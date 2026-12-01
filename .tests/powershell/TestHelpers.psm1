@@ -54,7 +54,9 @@ function Invoke-ProfileInChild {
         # Folder to use as $HOME (and USERPROFILE), e.g. a TestDrive: path
         [Parameter(Mandatory)][string]$HomePath,
         # Load PSReadLine first, as the console host does when it will show a prompt
-        [switch]$Interactive
+        [switch]$Interactive,
+        # Extra environment variables for the child, as if inherited from a parent shell
+        [hashtable]$Environment = @{}
     )
     $null = New-Item -ItemType Directory -Force -Path $HomePath
     $result = Join-Path $HomePath 'profile-result.json'
@@ -95,6 +97,7 @@ $summary = [ordered]@{
         XDG_STATE_HOME  = $env:XDG_STATE_HOME
         XDG_CACHE_HOME  = $env:XDG_CACHE_HOME
         SHELL           = $env:SHELL
+        __MISE_ORIG_PATH = $env:__MISE_ORIG_PATH
     }
     Keys             = [ordered]@{ Tab = Get-KeyFunction Tab; CtrlR = Get-KeyFunction Ctrl+r; CtrlT = Get-KeyFunction Ctrl+t }
     LogoutRegistered = [bool](Get-EventSubscriber -SourceIdentifier PowerShell.Exiting -ErrorAction Ignore)
@@ -113,7 +116,7 @@ $summary | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath $ResultPath
 '@
 
     $saved = @{}
-    foreach ($name in 'HOME', 'USERPROFILE', 'XDG_DATA_HOME', 'XDG_CONFIG_HOME', 'XDG_STATE_HOME', 'XDG_CACHE_HOME') {
+    foreach ($name in @('HOME', 'USERPROFILE', 'XDG_DATA_HOME', 'XDG_CONFIG_HOME', 'XDG_STATE_HOME', 'XDG_CACHE_HOME') + @($Environment.Keys)) {
         $saved[$name] = [Environment]::GetEnvironmentVariable($name)
     }
     try {
@@ -122,6 +125,9 @@ $summary | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath $ResultPath
         $env:USERPROFILE = $HomePath
         foreach ($name in 'XDG_DATA_HOME', 'XDG_CONFIG_HOME', 'XDG_STATE_HOME', 'XDG_CACHE_HOME') {
             [Environment]::SetEnvironmentVariable($name, $null)
+        }
+        foreach ($name in $Environment.Keys) {
+            [Environment]::SetEnvironmentVariable($name, $Environment[$name])
         }
         # -File passes every argument as a string, so a switch is the only way to send a boolean
         $argv = @('-NoProfile', '-NonInteractive', '-File', $script,

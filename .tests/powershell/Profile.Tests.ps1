@@ -13,6 +13,12 @@ BeforeAll {
     )
     $toolVariablePatterns = @('_omp*', '__mise_*')   # oh-my-posh, mise
 
+    # PATH-style entries that appear more than once (ignoring a trailing separator, and case on Windows)
+    function Get-DuplicatePathEntry([string[]]$Entries) {
+        $Entries | Where-Object { $_ } | ForEach-Object { $_.TrimEnd('/', '\') } |
+            Group-Object -CaseSensitive:(-not $IsWindows) | Where-Object Count -gt 1 | ForEach-Object Name
+    }
+
     function Get-LeakedVariable($Summary) {
         $Summary.NewVariables | Where-Object {
             $name = $_
@@ -63,11 +69,12 @@ Describe 'profile.ps1 in an interactive shell' -Tag Profile {
         $summary.Path | Should -Contain (Join-Path $homePath .local bin)
     }
 
-    It 'leaves no duplicate or empty PATH entries' {
-        $trimmed = $summary.Path | ForEach-Object { $_.TrimEnd('/', '\') }
-        $trimmed | Where-Object { -not $_ } | Should -BeNullOrEmpty
-        $unique = if ($IsWindows) { $trimmed | Sort-Object -Unique } else { $trimmed | Sort-Object -Unique -CaseSensitive }
-        @($unique).Count | Should -Be @($trimmed).Count
+    It 'leaves no empty PATH entries' {
+        @($summary.Path | Where-Object { -not $_ }).Count | Should -Be 0
+    }
+
+    It 'leaves no duplicate PATH entries' {
+        Get-DuplicatePathEntry $summary.Path | Should -BeNullOrEmpty
     }
 
     It 'binds Tab' {
@@ -93,6 +100,28 @@ Describe 'profile.ps1 in an interactive shell' -Tag Profile {
 
     It 'restores the built-in ls alias when Emily.PowerShell.Aliases is removed' -Skip:(-not $IsWindows -or -not (Get-Command eza -CommandType Application -ErrorAction Ignore)) {
         $summary.Ls.AfterRemove | Should -Be 'Alias'
+    }
+}
+
+Describe 'profile.ps1 started from a shell where mise is active' -Tag Profile -Skip:(-not (Get-Command mise -CommandType Application -ErrorAction Ignore)) {
+    # A child shell inherits __MISE_ORIG_PATH, duplicates included, and mise activate
+    # rebuilds PATH from it. Give it every entry twice.
+    BeforeAll {
+        $homePath = Join-Path $TestDrive home-mise
+        $doubled = (@($env:PATH -split [IO.Path]::PathSeparator) * 2) -join [IO.Path]::PathSeparator
+        $summary = Invoke-ProfileInChild -HomePath $homePath -Interactive -Environment @{ __MISE_ORIG_PATH = $doubled }
+    }
+
+    It 'loads without errors' {
+        $summary.Errors | Should -BeNullOrEmpty
+    }
+
+    It 'removes the duplicates from __MISE_ORIG_PATH' {
+        Get-DuplicatePathEntry ($summary.Env.__MISE_ORIG_PATH -split [IO.Path]::PathSeparator) | Should -BeNullOrEmpty
+    }
+
+    It 'leaves no duplicate PATH entries after mise activates' {
+        Get-DuplicatePathEntry $summary.Path | Should -BeNullOrEmpty
     }
 }
 
