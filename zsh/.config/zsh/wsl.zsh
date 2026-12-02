@@ -26,8 +26,9 @@ if which wslpath &>/dev/null && which cmd.exe &>/dev/null; then
         #   -d $'\r'    Terminate input on CR instead of LF
         local line
         cmd.exe /c set </dev/null 2>/dev/null | while read -r -d$'\r' line; do
-            # split the line into an array separated by '='
-            local _split=(${(s:=:)line})
+            # split the line into an array separated by '=', keeping spaces between delims
+            #   @    In double quotes, array elements are put into separate words.
+            local -a _split=( "${(@s:=:)line}" )
             # the name is the first item
             local name=$_split[1]
             # the value is everything after that. (join with '=' from index 1 to the end)
