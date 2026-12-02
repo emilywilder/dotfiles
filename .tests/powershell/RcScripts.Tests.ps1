@@ -79,6 +79,21 @@ Describe 'rc.d/wsl.ps1 (N5)' -Tag Unit {
         Should -Invoke wslpath -ParameterFilter { $Path -in '', 'C:\Windows' } -Times 0 -Exactly
     }
 
+    It 'sets both the (x86) and the W32 names, like wsl.zsh' {
+        Mock Test-Command { $true }
+        Mock cmd.exe {
+            'ProgramFiles(x86)=C:\Program Files (x86)'
+            'CommonProgramFiles(x86)=C:\Program Files (x86)\Common Files'
+        }
+        $null = Invoke-RcScript wsl.ps1
+        foreach ($name in 'ProgramFiles(x86)', 'ProgramFilesW32') {
+            [Environment]::GetEnvironmentVariable($name) | Should -Be '/mnt/c/Program Files (x86)'
+        }
+        foreach ($name in 'CommonProgramFiles(x86)', 'CommonProgramFilesW32') {
+            [Environment]::GetEnvironmentVariable($name) | Should -Be '/mnt/c/Program Files (x86)/Common Files'
+        }
+    }
+
     It 'leaks no variables' {
         Mock Test-Command { $true }
         Invoke-RcScript wsl.ps1 | Should -BeNullOrEmpty

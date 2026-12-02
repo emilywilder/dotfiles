@@ -27,4 +27,16 @@ if ( (Test-Command wslinfo) -and (Test-Command cmd.exe) ) { & {
             Set-Item -LiteralPath "env:$key" -Value (wslpath -u $value)
         }
     }
+
+    # sh can't use names with parentheses, so wsl.zsh sets these W32 names instead.
+    # Set them here too, alongside the (x86) names, so scripts can use either.
+    @{
+        'ProgramFiles(x86)'       = 'ProgramFilesW32'
+        'CommonProgramFiles(x86)' = 'CommonProgramFilesW32'
+    }.GetEnumerator() | % {
+        $value = [Environment]::GetEnvironmentVariable($_.Name)
+        if ($value) {
+            Set-Item -LiteralPath "env:$( $_.Value )" -Value $value
+        }
+    }
 } }
