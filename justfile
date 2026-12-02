@@ -25,6 +25,12 @@ uninstall: stow::uninstall git::uninstall
 [group("tests")]
 test: test-pwsh
 
+# Run the zsh (ShellSpec) tests; needs shellspec on PATH.
+[unix]
+[group("tests")]
+test-zsh *ARGS:
+    shellspec -c .tests/zsh {{ARGS}}
+
 # Run the PowerShell (Pester) tests, e.g. `just test-pwsh -Tag Unit`.
 [group("tests")]
 test-pwsh *ARGS:
