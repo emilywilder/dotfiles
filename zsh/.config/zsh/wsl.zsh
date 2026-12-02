@@ -22,7 +22,7 @@ if which wslpath &>/dev/null && which cmd.exe &>/dev/null; then
         #   -r          Raw mode. (doesn't strip the '\' characters)
         #   -d $'\r'    Terminate input on CR instead of LF
         local line
-        cmd.exe /c set 2>/dev/null | while read -r -d$'\r' line; do
+        cmd.exe /c set </dev/null 2>/dev/null | while read -r -d$'\r' line; do
             # split the line into an array separated by '='
             local _split=(${(s:=:)line})
             # the name is the first item
