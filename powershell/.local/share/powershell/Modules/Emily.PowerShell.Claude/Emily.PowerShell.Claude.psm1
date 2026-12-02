@@ -5,17 +5,20 @@ function claude-box {
         [Parameter(Mandatory)][ValidatePattern('^[A-Za-z0-9._-]+$')][string]$Repo,
         [Parameter(ValueFromRemainingArguments)]$Rest
     )
+
+    $op = Get-TrustedOp
+
     $ghExe = Get-Command gh -CommandType Application | Select-Object -First 1
-    $pem = op document get "GitHub App - Claude" --vault Private | Out-String
+    $pem = & $op document get "GitHub App - Claude" --vault Private | Out-String
     $b64 = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($pem))
-    $appID = op read "op://Private/GitHub App - Claude/App ID"
-    $insID = op read "op://Private/GitHub App - Claude/Installation ID"
+    $appID = & $op read "op://Private/GitHub App - Claude/App ID"
+    $insID = & $op read "op://Private/GitHub App - Claude/Installation ID"
     $tok = (& $ghExe token generate --base64-key $b64 `
                 --app-id $appID --installation-id $insID | ConvertFrom-Json).token
     Remove-Variable pem, b64, appID, insID
 
     $env:GH_TOKEN = $tok
-    $env:CLAUDE_CODE_OAUTH_TOKEN = op read "op://AI Agents/Claude Code - claude-box/token"
+    $env:CLAUDE_CODE_OAUTH_TOKEN = & $op read "op://AI Agents/Claude Code - claude-box/token"
     $env:WSLENV = "GH_TOKEN/u:CLAUDE_CODE_OAUTH_TOKEN/u"
     $dir = "/home/claude/code/$Repo"
     try {
