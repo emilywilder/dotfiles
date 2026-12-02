@@ -1,14 +1,42 @@
-if which wslinfo >/dev/null; then
-  export ALLUSERSPROFILE="/mnt/c/ProgramData"
-  export APPDATA="/mnt/c/Users/${USERNAME}/AppData/Roaming"
-  export CommonProgramFiles="/mnt/c/Program Files/Common Files"
-  export CommonProgramFilesW32="/mnt/c/Program Files (x86)/Common Files"
-  export CommonProgramW6432="/mnt/c/Program Files/Common Files"
-  export LOCALAPPDATA="/mnt/c/Users/${USERNAME}/AppData/Local"
-  export OneDrive="/mnt/c/Users/${USERNAME}/OneDrive"
-  export ProgramData="/mnt/c/ProgramData"
-  export ProgramFiles="/mnt/c/Program Files"
-  export ProgramFilesW32="/mnt/c/Program Files (x86)"
-  export ProgramW6432="/mnt/c/Program Files"
-  export USERPROFILE="/mnt/c/Users/${USERNAME}"
+if which wslpath &>/dev/null && which cmd.exe &>/dev/null; then
+    () {
+        local -a names=(
+            'ProgramData'
+        # user profile paths
+            'ALLUSERSPROFILE'
+            'USERPROFILE'
+            'APPDATA'
+            'LOCALAPPDATA'
+            'OneDrive'
+        # Program Files
+            'ProgramFiles'
+            'ProgramW6432'
+            'CommonProgramFiles'
+            'CommonProgramW6432'
+        # Program Files (x86)
+            'ProgramFiles(x86)'
+            'CommonProgramFiles(x86)'
+        )
+
+        # for read:
+        #   -r          Raw mode. (doesn't strip the '\' characters)
+        #   -d $'\r'    Terminate input on CR instead of LF
+        local line
+        cmd.exe /c set 2>/dev/null | while read -r -d$'\r' line; do
+            # split the line into an array separated by '='
+            local _split=(${(s:=:)line})
+            # the name is the first item
+            local name=$_split[1]
+            # the value is everything after that. (join with '=' from index 1 to the end)
+            local value=${(j:=:)_split[@]:1}
+            # if we have a value and name is a member of names
+            # for the array test:
+            #    r    Reverse  subscripting
+            #    e    use plain string matching (so parenthesis aren't used as regex)
+            if [[ -n $value && ${names[(re)$name]} == $name ]]; then
+                # replace '(x86)' with 'W32' since ZSH can't use parenthesis for environment variable names
+                export "${name/\(x86\)/W32}=$(wslpath -u $value)"
+            fi
+        done
+    }
 fi
