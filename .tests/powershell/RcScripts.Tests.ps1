@@ -100,6 +100,46 @@ Describe 'rc.d/wsl.ps1 (N5)' -Tag Unit {
     }
 }
 
+# A mock can't read stdin, so this one runs real programs: stand-in scripts in a child pwsh
+# that has input piped to it. Not on Windows, where a script can't stand in for cmd.exe.
+# [AI:Claude]
+Describe 'rc.d/wsl.ps1 and stdin (P2)' -Tag Unit -Skip:$IsWindows {
+    BeforeAll {
+        $bin = Join-Path $TestDrive stdin-bin
+        $null = New-Item -ItemType Directory -Force -Path $bin
+        $programs = @{
+            'wslinfo' = 'exit 0'
+            'wslpath' = 'echo /mnt/c/a'
+            # like the real cmd.exe, reads whatever is on stdin
+            'cmd.exe' = "cat >/dev/null`nprintf 'APPDATA=C:\\a\r\n'"
+        }
+        foreach ($name in $programs.Keys) {
+            Set-Content -LiteralPath (Join-Path $bin $name) -Value "#!/bin/sh`n$($programs[$name])"
+            chmod +x (Join-Path $bin $name)
+        }
+
+        $script = Join-Path $TestDrive stdin.ps1
+        Set-Content -LiteralPath $script -Value @'
+param($Common, $Script, $Bin)
+$env:PATH = $Bin + [IO.Path]::PathSeparator + $env:PATH
+Import-Module $Common
+. $Script
+"APPDATA=$env:APPDATA"
+"stdin=$([Console]::In.ReadToEnd().Trim())"
+'@
+        $output = 'typed-ahead' | & ([Environment]::ProcessPath) -NoProfile -File $script `
+            (Join-Path (Get-RepoModulePath) Emily.PowerShell.Common) (Join-Path $rcd wsl.ps1) $bin
+    }
+
+    It 'still sets the folders' {
+        $output | Should -Contain 'APPDATA=/mnt/c/a'
+    }
+
+    It 'leaves stdin for the shell' {
+        $output | Should -Contain 'stdin=typed-ahead'
+    }
+}
+
 Describe 'rc.d/home-manager.ps1 (N7)' -Tag Unit -Skip:$IsWindows {
     BeforeAll {
         # Stand-in for sh, for Mock to replace

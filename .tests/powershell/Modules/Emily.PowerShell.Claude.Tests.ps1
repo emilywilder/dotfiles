@@ -1,0 +1,243 @@
+# Unit tests for claude-box. Nothing real is called: 1Password, gh, wsl and GitHub are all
+# faked, and the app's private key is a throwaway generated for the run.
+# The tests only look at what leaves the module (programs, web requests, the environment),
+# so they don't depend on how claude-box is written inside. The S numbers are the review's.
+# [AI:Claude]
+
+BeforeAll {
+    Import-Module (Join-Path $PSScriptRoot .. TestHelpers.psm1) -Force
+    $savedModulePath = Use-RepoModulePath
+    Import-Module (Join-Path (Get-RepoModulePath) Emily.PowerShell.Claude) -Force -DisableNameChecking
+
+    $global:ClaudeBoxRsa = [Security.Cryptography.RSA]::Create(2048)
+
+    # Records a call to a faked program, with the environment it would have inherited
+    function global:Add-FakeCall([string]$Program, [object[]]$Arguments) {
+        $global:ClaudeBoxCalls.Add([pscustomobject]@{
+            Program = $Program
+            Args    = @($Arguments | ForEach-Object { "$_" })
+            WSLENV  = $env:WSLENV
+            GhToken = $env:GH_TOKEN
+        })
+    }
+
+    # 1Password. 'op' is the one the tests say is trusted, 'path-op' is whatever is on PATH.
+    function global:Invoke-FakeOp([string]$Program, [object[]]$Arguments) {
+        Add-FakeCall $Program $Arguments
+        $global:LASTEXITCODE = 0
+        $line = "$Arguments"
+        if ($line -like 'document get*') { $global:ClaudeBoxRsa.ExportRSAPrivateKeyPem() -split "`n" }
+        elseif ($line -like '*/App ID') { '123' }
+        elseif ($line -like '*/Installation ID') { '456' }
+        elseif ($global:ClaudeBoxFailClaudeToken) { $global:LASTEXITCODE = 1 }    # fails like op: no output
+        else { 'claude-oauth-test' }
+    }
+
+    function global:Invoke-FakeGh([object[]]$Arguments) {
+        Add-FakeCall gh $Arguments
+        if ("$Arguments" -like 'token generate*') {
+            $global:ClaudeBoxIssued++
+            '{"token":"ghs_test"}'
+        }
+    }
+
+    function global:Invoke-FakeWsl([object[]]$Arguments) {
+        Add-FakeCall wsl $Arguments
+        if ($global:ClaudeBoxFailWsl) { throw 'wsl broke' }
+    }
+
+    # A function wins over a program of the same name, so these catch calls by name
+    foreach ($name in 'wsl', 'wsl.exe') { Set-Item "function:global:$name" { Invoke-FakeWsl $args } }
+    foreach ($name in 'gh', 'gh.exe') { Set-Item "function:global:$name" { Invoke-FakeGh $args } }
+    foreach ($name in 'op', 'op.exe') { Set-Item "function:global:$name" { Invoke-FakeOp path-op $args } }
+
+    function Get-Call([string]$Program) { $global:ClaudeBoxCalls | Where-Object Program -eq $Program }
+
+    function Test-Revoked {
+        [bool](@($global:ClaudeBoxRequests | Where-Object { $_.Method -eq 'Delete' -and $_.Uri -like '*/installation/token' }) +
+            @(Get-Call gh | Where-Object { "$($_.Args)" -like 'token revoke*' }))
+    }
+}
+
+AfterAll {
+    $env:PSModulePath = $savedModulePath
+    Remove-Module Emily.PowerShell.Claude, Emily.PowerShell.Common -ErrorAction Ignore
+    foreach ($name in 'wsl', 'wsl.exe', 'gh', 'gh.exe', 'op', 'op.exe', 'Add-FakeCall', 'Invoke-FakeOp', 'Invoke-FakeGh', 'Invoke-FakeWsl') {
+        Remove-Item "function:$name" -ErrorAction Ignore
+    }
+    $global:ClaudeBoxRsa.Dispose()
+    Remove-Variable ClaudeBox* -Scope Global -ErrorAction Ignore
+}
+
+Describe 'claude-box' -Tag Unit {
+    BeforeEach {
+        $savedEnv = Save-Environment
+        $env:WSLENV = 'EXISTING/p'
+        Remove-Item Env:GH_TOKEN, Env:CLAUDE_CODE_OAUTH_TOKEN -ErrorAction Ignore
+
+        $global:ClaudeBoxCalls = [Collections.Generic.List[object]]::new()
+        $global:ClaudeBoxRequests = [Collections.Generic.List[object]]::new()
+        $global:ClaudeBoxIssued = 0
+        $global:ClaudeBoxFailClaudeToken = $false
+        $global:ClaudeBoxFailWsl = $false
+
+        # Programs looked up with Get-Command would otherwise be the real ones
+        Mock -ModuleName Emily.PowerShell.Claude Get-Command { { Invoke-FakeGh $args } } -ParameterFilter { "$Name" -in 'gh', 'gh.exe' }
+        Mock -ModuleName Emily.PowerShell.Claude Get-Command { { Invoke-FakeWsl $args } } -ParameterFilter { "$Name" -in 'wsl', 'wsl.exe' }
+        Mock -ModuleName Emily.PowerShell.Claude Get-Command { { Invoke-FakeOp path-op $args } } -ParameterFilter { "$Name" -in 'op', 'op.exe' }
+        Mock -ModuleName Emily.PowerShell.Claude Get-TrustedOp { { Invoke-FakeOp op $args } }
+
+        Mock -ModuleName Emily.PowerShell.Claude Invoke-RestMethod {
+            $global:ClaudeBoxRequests.Add([pscustomobject]@{ Method = "$Method"; Uri = "$Uri"; Headers = $Headers; Body = $Body })
+            if ("$Method" -eq 'Post') {
+                $global:ClaudeBoxIssued++
+                [pscustomobject]@{ token = 'ghs_test' }
+            }
+        }
+        Mock -ModuleName Emily.PowerShell.Claude Invoke-WebRequest { throw 'tests must not reach the network' }
+    }
+
+    AfterEach {
+        Restore-Environment $savedEnv
+    }
+
+    Context 'what it does' {
+        It 'launches claude in the repo, passing on the other arguments' {
+            claude-box -Repo zz-test-repo --resume
+            $launch = Get-Call wsl | Select-Object -Last 1
+            $launch.Args | Should -Contain '/home/claude/code/zz-test-repo'
+            $launch.Args | Should -Contain 'claude'
+            $launch.Args | Should -Contain '--resume'
+        }
+
+        It 'gives wsl the GitHub token' {
+            claude-box -Repo zz-test-repo
+            (Get-Call wsl | Select-Object -Last 1).GhToken | Should -Be 'ghs_test'
+        }
+
+        It 'removes the tokens and revokes the GitHub one afterwards' {
+            claude-box -Repo zz-test-repo
+            # gone, not just empty
+            Test-Path Env:GH_TOKEN | Should -BeFalse
+            Test-Path Env:CLAUDE_CODE_OAUTH_TOKEN | Should -BeFalse
+            Test-Revoked | Should -BeTrue
+        }
+    }
+
+    Context 'the private key (S1)' {
+        It 'is never in the arguments of another program' {
+            claude-box -Repo zz-test-repo
+            Get-Call wsl | Should -Not -BeNullOrEmpty
+            $exposed = foreach ($call in $global:ClaudeBoxCalls) {
+                foreach ($arg in $call.Args) {
+                    # as it is, or base64 encoded
+                    $bytes = [byte[]]::new($arg.Length)
+                    $length = 0
+                    $decoded = [Convert]::TryFromBase64String($arg, $bytes, [ref]$length) ?
+                        [Text.Encoding]::UTF8.GetString($bytes, 0, $length) : ''
+                    if ("$arg $decoded" -like '*PRIVATE KEY*') { $call.Program }
+                }
+            }
+            $exposed | Should -BeNullOrEmpty
+        }
+    }
+
+    Context 'the GitHub token (S2)' {
+        It 'is limited to this repo and to named permissions' {
+            claude-box -Repo zz-test-repo
+            $request = $global:ClaudeBoxRequests | Where-Object { $_.Method -eq 'Post' -and $_.Uri -like '*/app/installations/456/access_tokens' }
+            $request | Should -Not -BeNullOrEmpty -Because 'the token should be requested from GitHub with a scope'
+            $body = $request.Body | ConvertFrom-Json
+            @($body.repositories) | Should -Be @('zz-test-repo')
+            @($body.permissions.PSObject.Properties) | Should -Not -BeNullOrEmpty
+        }
+
+        It 'is requested with a JWT signed by the app key' {
+            claude-box -Repo zz-test-repo
+            $request = $global:ClaudeBoxRequests | Where-Object Method -eq 'Post'
+            $request | Should -Not -BeNullOrEmpty
+            $head, $payload, $signature = ($request.Headers.Authorization -replace '^Bearer ').Split('.')
+            $decode = {
+                param($s)
+                $s = $s.Replace('-', '+').Replace('_', '/')
+                [Convert]::FromBase64String($s + '=' * ((4 - $s.Length % 4) % 4))
+            }
+            $global:ClaudeBoxRsa.VerifyData([Text.Encoding]::UTF8.GetBytes("$head.$payload"), (& $decode $signature),
+                'SHA256', [Security.Cryptography.RSASignaturePadding]::Pkcs1) | Should -BeTrue
+            ([Text.Encoding]::UTF8.GetString((& $decode $payload)) | ConvertFrom-Json).iss | Should -Be 123
+        }
+    }
+
+    Context 'failures (S3)' {
+        It 'starts nothing and leaves no token behind when the Claude token cannot be read' {
+            $global:ClaudeBoxFailClaudeToken = $true
+            try { claude-box -Repo zz-test-repo } catch { }
+            Get-Call wsl | Should -BeNullOrEmpty
+            $env:GH_TOKEN | Should -BeNullOrEmpty
+            $env:CLAUDE_CODE_OAUTH_TOKEN | Should -BeNullOrEmpty
+            if ($global:ClaudeBoxIssued) { Test-Revoked | Should -BeTrue }
+        }
+
+        It 'cleans up when wsl fails' {
+            $global:ClaudeBoxFailWsl = $true
+            { claude-box -Repo zz-test-repo } | Should -Throw '*wsl broke*'
+            $env:GH_TOKEN | Should -BeNullOrEmpty
+            $env:CLAUDE_CODE_OAUTH_TOKEN | Should -BeNullOrEmpty
+            Test-Revoked | Should -BeTrue
+        }
+    }
+
+    Context 'the repo name (S4)' {
+        It "rejects '<_>' before running anything" -ForEach '.', '..', 'a b', 'x;rm', '$(id)' {
+            { claude-box -Repo $_ } | Should -Throw
+            $global:ClaudeBoxCalls | Should -BeNullOrEmpty
+            $global:ClaudeBoxRequests | Should -BeNullOrEmpty
+        }
+
+        It 'is not part of the sh command text' {
+            claude-box -Repo zz-test-repo
+            $scripts = foreach ($call in Get-Call wsl) {
+                $i = [Array]::IndexOf($call.Args, '-c')
+                if ($i -ge 0) { $call.Args[$i + 1] }
+            }
+            $scripts | Should -Not -BeNullOrEmpty
+            $scripts | Should -Not -BeLike '*zz-test-repo*'
+        }
+    }
+
+    Context 'WSLENV (S5)' {
+        It 'keeps the entries already there while adding the tokens' {
+            claude-box -Repo zz-test-repo
+            $entries = (Get-Call wsl | Select-Object -Last 1).WSLENV -split ':'
+            $entries | Should -Contain 'EXISTING/p'
+            $entries | Should -Contain 'GH_TOKEN/u'
+            $entries | Should -Contain 'CLAUDE_CODE_OAUTH_TOKEN/u'
+        }
+
+        It 'is put back afterwards' {
+            claude-box -Repo zz-test-repo
+            $env:WSLENV | Should -Be 'EXISTING/p'
+        }
+
+        It 'stays unset if it was unset' {
+            Remove-Item Env:WSLENV
+            claude-box -Repo zz-test-repo
+            Test-Path Env:WSLENV | Should -BeFalse
+        }
+    }
+
+    Context '1Password (S7)' {
+        It 'reads secrets only through the op that Get-TrustedOp returns' {
+            claude-box -Repo zz-test-repo
+            Get-Call path-op | Should -BeNullOrEmpty
+            Get-Call op | Should -Not -BeNullOrEmpty
+        }
+
+        It 'does nothing when op is not trusted' {
+            Mock -ModuleName Emily.PowerShell.Claude Get-TrustedOp { throw 'untrusted op' }
+            { claude-box -Repo zz-test-repo } | Should -Throw '*untrusted op*'
+            $global:ClaudeBoxCalls | Should -BeNullOrEmpty
+            $env:WSLENV | Should -Be 'EXISTING/p'
+        }
+    }
+}
