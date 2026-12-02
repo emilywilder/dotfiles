@@ -1,9 +1,13 @@
 # Emily.PowerShell.Claude Module
 
 function claude-box {
+    [CmdletBinding()]
+    # - (?!\.{1,2}$) rejects exactly . and ..
+    # - [A-Za-z0-9] first means the name can't start with -, so it can't be read as an option.
+    # - A failed ValidatePattern stops the call before the body runs
     param(
-        [Parameter(Mandatory)][ValidatePattern('^[A-Za-z0-9._-]+$')][string]$Repo,
-        [Parameter(ValueFromRemainingArguments)]$Rest
+        [Parameter(Mandatory)][ValidatePattern('^(?!\.{1,2}$)[A-Za-z0-9][A-Za-z0-9._-]*$')][string]$Repo,
+        [Parameter(ValueFromRemainingArguments)][string[]]$Rest
     )
 
     $op = Get-TrustedOp
