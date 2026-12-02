@@ -2,6 +2,12 @@
 # Real tools (oh-my-posh, atuin, fzf, ...) still run if they're installed, but they
 # find no config there, so this checks the profile's own behavior, not your setup.
 
+# home-manager (rc.d/home-manager.ps1) resets the XDG folders to the real home, so the throwaway
+# home can't be checked on a machine that has its hm-session-vars.sh. Defined here, not in
+# BeforeAll, because -Skip is evaluated when the tests are discovered.
+$hasHomeManager = -not $IsWindows -and
+    (Test-Path "/etc/profiles/per-user/$([Environment]::UserName)/etc/profile.d/hm-session-vars.sh")
+
 BeforeAll {
     Import-Module (Join-Path $PSScriptRoot TestHelpers.psm1) -Force
 
@@ -10,6 +16,7 @@ BeforeAll {
         'currentAction', 'hook'                  # direnv
         '__glowCompleterBlock'                   # glow completion
         'LASTEXITCODE'                           # any native command
+        'Matches'                                # PowerShell sets it on every -match
     )
     $toolVariablePatterns = @('_omp*', '__mise_*')   # oh-my-posh, mise
 
@@ -49,7 +56,7 @@ Describe 'profile.ps1 in an interactive shell' -Tag Profile {
         Get-LeakedVariable $summary | Should -BeNullOrEmpty
     }
 
-    It 'sets the XDG folders under $HOME' {
+    It 'sets the XDG folders under $HOME' -Skip:$hasHomeManager {
         $summary.Env.XDG_DATA_HOME | Should -Be (Join-Path $homePath .local share)
         $summary.Env.XDG_CONFIG_HOME | Should -Be (Join-Path $homePath .config)
         $summary.Env.XDG_STATE_HOME | Should -Be (Join-Path $homePath .local state)
