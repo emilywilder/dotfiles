@@ -1,5 +1,8 @@
 if which wslpath &>/dev/null && which cmd.exe &>/dev/null; then
     () {
+        # don't use ksharrays here
+        emulate -L zsh
+
         local -a names=(
             'ProgramData'
         # user profile paths
