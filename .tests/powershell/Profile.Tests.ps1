@@ -125,6 +125,60 @@ Describe 'profile.ps1 started from a shell where mise is active' -Tag Profile -S
     }
 }
 
+Describe 'logout.ps1 at shell exit (N6)' -Tag Profile {
+    # Each test loads a copy of the profile with its own logout.ps1. The logout script
+    # writes to $env:LOGOUT_MARKER, which the child inherits from here.
+    BeforeAll {
+        function Invoke-Logout {
+            param([string]$Name, [object]$Logout, [string]$AfterLoad, [switch]$Interactive)
+            $profilePath = Copy-RepoProfile -Destination (Join-Path $TestDrive "$Name-profile")
+            $logoutPath = Join-Path (Split-Path $profilePath) profile.d logout.ps1
+            if ($null -eq $Logout) { Remove-Item -LiteralPath $logoutPath } else { Set-Content -LiteralPath $logoutPath -Value $Logout }
+            $marker = Join-Path $TestDrive "$Name-marker.txt"
+            $summary = Invoke-ProfileInChild -HomePath (Join-Path $TestDrive "$Name-home") -ProfilePath $profilePath `
+                -Interactive:$Interactive -AfterLoad $AfterLoad -Environment @{ LOGOUT_MARKER = $marker }
+            [pscustomobject]@{
+                Summary = $summary
+                Marker  = (Test-Path -LiteralPath $marker) ? (Get-Content -LiteralPath $marker -Raw).Trim() : $null
+            }
+        }
+        $markerLogout = 'Set-Content -LiteralPath $env:LOGOUT_MARKER -Value "logout ran"; "said goodbye"'
+    }
+
+    It 'runs logout.ps1 when an interactive shell exits' {
+        $run = Invoke-Logout -Name runs -Logout $markerLogout -Interactive
+        $run.Summary.Errors | Should -BeNullOrEmpty
+        $run.Marker | Should -Be 'logout ran'
+    }
+
+    It 'shows what logout.ps1 outputs' {
+        $run = Invoke-Logout -Name output -Logout $markerLogout -Interactive
+        $run.Summary.Console | Should -Contain 'said goodbye'
+    }
+
+    It 'runs a logout.ps1 created after the shell started' {
+        $create = "Set-Content -LiteralPath (Join-Path '$(Join-Path $TestDrive late-profile profile.d)' logout.ps1) -Value '$($markerLogout -replace "'", "''")'"
+        $run = Invoke-Logout -Name late -Logout $null -AfterLoad $create -Interactive
+        $run.Marker | Should -Be 'logout ran'
+    }
+
+    It 'does nothing at exit when there is no logout.ps1' {
+        $run = Invoke-Logout -Name missing -Logout $null -Interactive
+        $run.Summary.Errors | Should -BeNullOrEmpty
+        ($run.Summary.Console -join "`n") | Should -Not -BeLike '*Logout failed*'
+    }
+
+    It 'reports a logout.ps1 that fails' {
+        $run = Invoke-Logout -Name fails -Logout "throw 'logout broke'" -Interactive
+        ($run.Summary.Console -join "`n") | Should -BeLike '*Logout failed:*logout broke*'
+    }
+
+    It 'does not run logout.ps1 when a non-interactive shell exits' {
+        $run = Invoke-Logout -Name noninteractive -Logout $markerLogout
+        $run.Marker | Should -BeNullOrEmpty
+    }
+}
+
 Describe 'profile.ps1 in a non-interactive shell' -Tag Profile {
     BeforeAll {
         $homePath = Join-Path $TestDrive home-noninteractive

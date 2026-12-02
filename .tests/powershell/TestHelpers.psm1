@@ -17,11 +17,39 @@ function Get-RepoProfilePath {
 }
 
 # Puts the repo's modules first on PSModulePath, so RequiredModules resolve to them
-# and not to deployed copies. Returns the previous value for Restore-Environment.
+# and not to deployed copies. Returns the previous value, to put back afterwards.
 function Use-RepoModulePath {
     $previous = $env:PSModulePath
     $env:PSModulePath = (Get-RepoModulePath) + [IO.Path]::PathSeparator + $env:PSModulePath
     $previous
+}
+
+# Copies the repo's profile folder (profile.ps1 and profile.d) to $Destination, so a test
+# can change a file in it, e.g. logout.ps1. Returns the copy's profile.ps1.
+function Copy-RepoProfile([Parameter(Mandatory)][string]$Destination) {
+    $null = New-Item -ItemType Directory -Force -Path $Destination
+    Copy-Item -Path (Join-Path (Split-Path (Get-RepoProfilePath)) *) -Destination $Destination -Recurse -Force
+    Join-Path $Destination profile.ps1
+}
+
+# Snapshot of every environment variable, for Restore-Environment
+function Save-Environment {
+    $saved = @{}
+    foreach ($var in Get-ChildItem Env:) { $saved[$var.Name] = $var.Value }
+    $saved
+}
+
+# Puts the environment back to a Save-Environment snapshot: removes variables added
+# since, and resets the ones that changed or were removed
+function Restore-Environment([Parameter(Mandatory)][hashtable]$Saved) {
+    foreach ($var in Get-ChildItem Env:) {
+        if (-not $Saved.ContainsKey($var.Name)) { Remove-Item -LiteralPath "Env:$($var.Name)" }
+    }
+    foreach ($name in $Saved.Keys) {
+        if ([Environment]::GetEnvironmentVariable($name) -cne $Saved[$name]) {
+            [Environment]::SetEnvironmentVariable($name, $Saved[$name])
+        }
+    }
 }
 
 # Creates a fake program in $Directory that Get-Command -CommandType Application finds.
@@ -56,15 +84,22 @@ function Invoke-ProfileInChild {
         # Load PSReadLine first, as the console host does when it will show a prompt
         [switch]$Interactive,
         # Extra environment variables for the child, as if inherited from a parent shell
-        [hashtable]$Environment = @{}
+        [hashtable]$Environment = @{},
+        # Profile to load, e.g. from Copy-RepoProfile; defaults to the repo's
+        [string]$ProfilePath = (Get-RepoProfilePath),
+        # Script to run in the child after the profile has loaded and been checked,
+        # as if typed during the session
+        [string]$AfterLoad
     )
     $null = New-Item -ItemType Directory -Force -Path $HomePath
     $result = Join-Path $HomePath 'profile-result.json'
     $script = Join-Path $HomePath 'load-profile.ps1'
+    $afterLoadPath = Join-Path $HomePath 'after-load.ps1'
+    Set-Content -LiteralPath $afterLoadPath -Value $AfterLoad
 
     # Runs in the child. Writes JSON to a file, because the tools' init scripts may print to stdout.
     Set-Content -LiteralPath $script -Value @'
-param([string]$ProfilePath, [string]$ModulePath, [string]$ResultPath, [switch]$Interactive)
+param([string]$ProfilePath, [string]$ModulePath, [string]$ResultPath, [string]$AfterLoadPath, [switch]$Interactive)
 $env:PSModulePath = $ModulePath + [IO.Path]::PathSeparator + $env:PSModulePath
 if ($Interactive) { Import-Module PSReadLine }
 
@@ -113,6 +148,8 @@ if (Get-Module Emily.PowerShell.Aliases) {
 }
 
 $summary | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath $ResultPath
+
+. $AfterLoadPath
 '@
 
     $saved = @{}
@@ -131,7 +168,8 @@ $summary | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath $ResultPath
         }
         # -File passes every argument as a string, so a switch is the only way to send a boolean
         $argv = @('-NoProfile', '-NonInteractive', '-File', $script,
-            '-ProfilePath', (Get-RepoProfilePath), '-ModulePath', (Get-RepoModulePath), '-ResultPath', $result)
+            '-ProfilePath', $ProfilePath, '-ModulePath', (Get-RepoModulePath), '-ResultPath', $result,
+            '-AfterLoadPath', $afterLoadPath)
         if ($Interactive) { $argv += '-Interactive' }
         $console = & ([Environment]::ProcessPath) @argv 2>&1
     } finally {
@@ -147,4 +185,4 @@ $summary | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath $ResultPath
 }
 
 Export-ModuleMember -Function Get-RepoRoot, Get-RepoModulePath, Get-RepoProfilePath, Use-RepoModulePath,
-    New-StubCommand, Invoke-ProfileInChild
+    Copy-RepoProfile, Save-Environment, Restore-Environment, New-StubCommand, Invoke-ProfileInChild
