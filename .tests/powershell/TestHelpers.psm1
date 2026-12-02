@@ -153,13 +153,17 @@ $summary | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath $ResultPath
 '@
 
     $saved = @{}
-    foreach ($name in @('HOME', 'USERPROFILE', 'XDG_DATA_HOME', 'XDG_CONFIG_HOME', 'XDG_STATE_HOME', 'XDG_CACHE_HOME') + @($Environment.Keys)) {
+    foreach ($name in @('HOME', 'USERPROFILE', 'LOCALAPPDATA', 'APPDATA', 'XDG_DATA_HOME', 'XDG_CONFIG_HOME', 'XDG_STATE_HOME', 'XDG_CACHE_HOME') + @($Environment.Keys)) {
         $saved[$name] = [Environment]::GetEnvironmentVariable($name)
     }
     try {
         # The child's $HOME comes from these. Clear XDG_* so env.ps1 is what sets them.
         $env:HOME = $HomePath
         $env:USERPROFILE = $HomePath
+        if ($IsWindows) {
+            $env:LOCALAPPDATA = Join-Path $HomePath AppData Local
+            $env:APPDATA = Join-Path $HomePath AppData Roaming
+        }
         foreach ($name in 'XDG_DATA_HOME', 'XDG_CONFIG_HOME', 'XDG_STATE_HOME', 'XDG_CACHE_HOME') {
             [Environment]::SetEnvironmentVariable($name, $null)
         }
