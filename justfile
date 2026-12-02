@@ -29,7 +29,7 @@ test: test-pwsh
 [unix]
 [group("tests")]
 test-zsh *ARGS:
-    shellspec -c .tests/zsh {{ARGS}}
+    nix shell nixpkgs#shellspec -c shellspec -c .tests/zsh {{ARGS}}
 
 # Run the PowerShell (Pester) tests, e.g. `just test-pwsh -Tag Unit`.
 [group("tests")]
