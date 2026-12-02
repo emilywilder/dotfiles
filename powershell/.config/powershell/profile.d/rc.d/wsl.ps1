@@ -18,7 +18,7 @@ if ( (Test-Command wslinfo) -and (Test-Command cmd.exe) ) { & {
     )
 
     # get all env variable info in one pass
-    (cmd.exe /c set 2> $null) | % {
+    ($null | cmd.exe /c set 2> $null) | % {
         # split into k,v pairs
         $key, $value = $_.Split('=', 2)
         # check if the key is a path we want
