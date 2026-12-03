@@ -14,6 +14,12 @@ function claude-box {
 
     $op = Get-TrustedOp
 
+    # save the current env variables we remove so we can restore them once we are done
+    $saved = @{}
+    foreach ($k in 'GH_TOKEN', 'CLAUDE_CODE_OAUTH_TOKEN', 'WSLENV') {
+        $saved[$k] = [Environment]::GetEnvironmentVariable($k)
+    }
+
     $tok = $null
     try {
         $ghExe = Get-Command gh -CommandType Application | Select-Object -First 1
@@ -42,6 +48,9 @@ function claude-box {
         wsl -d claude-box --cd $dir -- claude @Rest
     } finally {
         Remove-Item Env:GH_TOKEN, Env:CLAUDE_CODE_OAUTH_TOKEN, Env:WSLENV -ErrorAction SilentlyContinue
+        foreach ($k in $saved.Keys) {
+            [Environment]::SetEnvironmentVariable($k, $saved[$k])
+        }
         if ($tok) {
             & $ghExe token revoke --token $tok | Out-Null
         }
