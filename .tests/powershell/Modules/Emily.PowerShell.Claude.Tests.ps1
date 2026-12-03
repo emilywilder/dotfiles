@@ -157,14 +157,12 @@ Describe 'claude-box' -Tag Unit {
             $request = $global:ClaudeBoxRequests | Where-Object Method -eq 'Post'
             $request | Should -Not -BeNullOrEmpty
             $head, $payload, $signature = ($request.Headers.Authorization -replace '^Bearer ').Split('.')
-            $decode = {
-                param($s)
-                $s = $s.Replace('-', '+').Replace('_', '/')
-                [Convert]::FromBase64String($s + '=' * ((4 - $s.Length % 4) % 4))
-            }
-            $global:ClaudeBoxRsa.VerifyData([Text.Encoding]::UTF8.GetBytes("$head.$payload"), (& $decode $signature),
+            # JWT parts are base64url without padding
+            $global:ClaudeBoxRsa.VerifyData([Text.Encoding]::UTF8.GetBytes("$head.$payload"),
+                [Buffers.Text.Base64Url]::DecodeFromChars($signature),
                 'SHA256', [Security.Cryptography.RSASignaturePadding]::Pkcs1) | Should -BeTrue
-            ([Text.Encoding]::UTF8.GetString((& $decode $payload)) | ConvertFrom-Json).iss | Should -Be 123
+            ([Text.Encoding]::UTF8.GetString([Buffers.Text.Base64Url]::DecodeFromChars($payload)) |
+                ConvertFrom-Json).iss | Should -Be 123
         }
     }
 
