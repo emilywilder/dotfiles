@@ -47,9 +47,8 @@ function claude-box {
         wsl -d claude-box -- sh -c "test -d $dir || gh repo clone emilywilder/$Repo $dir"
         wsl -d claude-box --cd $dir -- claude @Rest
     } finally {
-        Remove-Item Env:GH_TOKEN, Env:CLAUDE_CODE_OAUTH_TOKEN, Env:WSLENV -ErrorAction SilentlyContinue
         foreach ($k in $saved.Keys) {
-            [Environment]::SetEnvironmentVariable($k, $saved[$k])
+            [Environment]::SetEnvironmentVariable($k, $saved[$k] ?? [NullString]::Value)
         }
         if ($tok) {
             & $ghExe token revoke --token $tok | Out-Null
