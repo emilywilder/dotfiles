@@ -21,15 +21,23 @@ function claude-box {
         $b64 = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($pem))
         $appID = & $op read "op://Private/GitHub App - Claude/App ID"
         $insID = & $op read "op://Private/GitHub App - Claude/Installation ID"
+        # generate an installation access token for using my claude github app (GH_TOKEN)
         $tok = (& $ghExe token generate --base64-key $b64 `
                     --app-id $appID --installation-id $insID | ConvertFrom-Json).token
         Remove-Variable pem, b64, appID, insID
-
+        # get a custom OAUTH token for claude to use inside the WSL isntance
+        $claudeTok = & $op read "op://AI Agents/Claude Code - claude-box/token"
+        # check that we have both tokens
+        if (-not $tok -or -not $claudeTok) {
+            throw 'failed to read credentials'
+        }
+        # set them to the supported env variables
         $env:GH_TOKEN = $tok
-        $env:CLAUDE_CODE_OAUTH_TOKEN = & $op read "op://AI Agents/Claude Code - claude-box/token"
+        $env:CLAUDE_CODE_OAUTH_TOKEN = $claudeTok
+        # pass these env variables directly from windows to the WSL instance with no middle process
         $env:WSLENV = "GH_TOKEN/u:CLAUDE_CODE_OAUTH_TOKEN/u"
-        $dir = "/home/claude/code/$Repo"
 
+        $dir = "/home/claude/code/$Repo"
         wsl -d claude-box -- sh -c "test -d $dir || gh repo clone emilywilder/$Repo $dir"
         wsl -d claude-box --cd $dir -- claude @Rest
     } finally {
