@@ -10,6 +10,8 @@ function claude-box {
         [Parameter(ValueFromRemainingArguments)][string[]]$Rest
     )
 
+    $ErrorActionPreference = 'Stop'
+
     $op = Get-TrustedOp
 
     $tok = $null
