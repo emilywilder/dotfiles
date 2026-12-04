@@ -1,5 +1,20 @@
 # Emily.PowerShell.Claude Module
 
+# What claude-box works with. None of these are secrets: the App ID and Installation ID are no
+# use without the app's private key, which stays in 1Password. Module-private: only functions
+# are exported.
+# [AI:Claude]
+$script:BoxConfig = @{
+    Owner          = 'emilywilder'                      # the GitHub account the repos are under
+    AppId          = 5705097                            # the "Claude" GitHub App
+    InstallationId = '180709134'                        # its installation on Owner
+    Permissions    = @{ contents = 'write'; pull_requests = 'write' }
+    AppKey         = @{ Document = 'GitHub App - Claude'; Vault = 'Private' }    # in 1Password
+    ClaudeToken    = 'op://AI Agents/Claude Code - claude-box/token'
+    Distro         = 'claude-box'                       # the WSL distro
+    CodeDir        = '/home/claude/code'                # where clones go, inside the distro
+}
+
 # Signs the app's JWT in-process, so the private key never appears in another program's arguments,
 # and asks for a token limited to the given repos and permissions.
 # JWT parts are base64url without padding (RFC 7515); Base64Url needs .NET 9, i.e. PowerShell 7.5+.
@@ -134,19 +149,22 @@ function claude-box {
         $saved[$k] = [Environment]::GetEnvironmentVariable($k)
     }
 
+    $cfg = $script:BoxConfig
+    $fullName = "$($cfg.Owner)/$Repo"
+
     $tok = $null
     try {
         # generate an installation access token for using my claude github app (GH_TOKEN)
-        Write-BoxStatus "creating a GitHub token for emilywilder/$Repo (key from 1Password)"
+        Write-BoxStatus "creating a GitHub token for $fullName (key from 1Password)"
         $tok = New-GitHubAppToken `
-            -Pem ((& $op document get "GitHub App - Claude" --vault Private) -join "`n") `
-            -AppId '5705097' `
-            -InstallationId '180709134' `
+            -Pem ((& $op document get $cfg.AppKey.Document --vault $cfg.AppKey.Vault) -join "`n") `
+            -AppId $cfg.AppId `
+            -InstallationId $cfg.InstallationId `
             -Repositories $Repo `
-            -Permissions @{ contents = 'write' ; pull_requests = 'write' }
+            -Permissions $cfg.Permissions
         # get a custom OAUTH token for claude to use inside the WSL instance
         Write-BoxStatus 'reading the Claude Code token from 1Password'
-        $claudeTok = & $op read "op://AI Agents/Claude Code - claude-box/token"
+        $claudeTok = & $op read $cfg.ClaudeToken
         # check that we have both tokens
         if (-not $tok -or -not $claudeTok) {
             throw 'failed to read credentials'
@@ -157,23 +175,23 @@ function claude-box {
         # pass these env variables directly from windows to the WSL instance with no middle process
         $env:WSLENV = "GH_TOKEN/u:CLAUDE_CODE_OAUTH_TOKEN/u"
 
-        $dir = "/home/claude/code/$Repo"
-        # pass dir and Repo as arguments to sh instead of being interpreted as shell code
+        $dir = "$($cfg.CodeDir)/$Repo"
+        # pass dir and the repo as arguments to sh instead of being interpreted as shell code
         # the sh script reports an existing clone; gh reports a new one itself
         # a here-string takes the file's line endings, and sh fails on CRLF, so strip any `r
         $clone = @'
 if test -d "$1"; then
     echo "claude-box: using the existing clone at $1"
 else
-    gh repo clone "emilywilder/$2" "$1"
+    gh repo clone "$2" "$1"
 fi
 '@.Replace("`r", '')
-        wsl -d claude-box --exec sh -c $clone sh $dir $Repo
+        wsl -d $cfg.Distro --exec sh -c $clone sh $dir $fullName
         if ($LASTEXITCODE) {
-            throw "couldn't clone emilywilder/$Repo (wsl exited with $LASTEXITCODE)"
+            throw "couldn't clone $fullName (wsl exited with $LASTEXITCODE)"
         }
         Write-BoxStatus "starting Claude in $dir"
-        wsl -d claude-box --cd $dir -- claude @Rest
+        wsl -d $cfg.Distro --cd $dir -- claude @Rest
     } finally {
         foreach ($k in $saved.Keys) {
             [Environment]::SetEnvironmentVariable($k, $saved[$k] ?? [NullString]::Value)

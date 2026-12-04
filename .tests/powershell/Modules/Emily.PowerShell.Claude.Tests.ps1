@@ -184,7 +184,7 @@ Describe 'claude-box' -Tag Unit {
             $passed = @($launch.Args | Select-Object -Skip ($i + 1))
             $passed | Should -Be $Expected
             # the clone still got the repo name, so it wasn't taken for an option either
-            (Get-Call wsl | Select-Object -First 1).Args | Should -Contain 'zz-test-repo'
+            (Get-Call wsl | Select-Object -First 1).Args | Should -Contain '/home/claude/code/zz-test-repo'
         }
     }
 
