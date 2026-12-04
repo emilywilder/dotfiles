@@ -4,20 +4,43 @@
 # and asks for a token limited to the given repos and permissions.
 # JWT parts are base64url without padding (RFC 7515); Base64Url needs .NET 9, i.e. PowerShell 7.5+.
 # [AI:Claude]
-function New-GitHubAppToken([string]$Pem, [long]$AppId, [string]$InstallationId, [string[]]$Repositories, [hashtable]$Permissions) {
+function New-GitHubAppToken(
+    [string]$Pem,
+    [long]$AppId,
+    [string]$InstallationId,
+    [string[]]$Repositories,
+    [hashtable]$Permissions
+) {
     $utf8 = [Text.Encoding]::UTF8
     $now = [DateTimeOffset]::UtcNow.ToUnixTimeSeconds()
-    $head = [Buffers.Text.Base64Url]::EncodeToString($utf8.GetBytes('{"alg":"RS256","typ":"JWT"}'))
-    $body = [Buffers.Text.Base64Url]::EncodeToString($utf8.GetBytes((@{ iat = $now - 60; exp = $now + 540; iss = $AppId } | ConvertTo-Json -Compress)))
+    $head = [Buffers.Text.Base64Url]::EncodeToString($utf8.GetBytes(
+        '{"alg":"RS256","typ":"JWT"}')
+    )
+    $body = [Buffers.Text.Base64Url]::EncodeToString($utf8.GetBytes(
+        ( @{ iat = $now - 60; exp = $now + 540; iss = $AppId } | ConvertTo-Json -Compress )
+    ))
     $rsa = [Security.Cryptography.RSA]::Create()
     try {
         $rsa.ImportFromPem($Pem)
-        $sig = $rsa.SignData($utf8.GetBytes("$head.$body"), 'SHA256', [Security.Cryptography.RSASignaturePadding]::Pkcs1)
-    } finally { $rsa.Dispose() }
-    (Invoke-RestMethod -Method Post -Uri "https://api.github.com/app/installations/$InstallationId/access_tokens" `
-        -Headers @{ Authorization = "Bearer $head.$body.$([Buffers.Text.Base64Url]::EncodeToString($sig))"; Accept = 'application/vnd.github+json' } `
+        $sig = $rsa.SignData(
+            $utf8.GetBytes("$head.$body"),
+            'SHA256',
+            [Security.Cryptography.RSASignaturePadding]::Pkcs1
+        )
+    } finally {
+        $rsa.Dispose()
+    }
+    (Invoke-RestMethod -Method Post `
+        -Uri "https://api.github.com/app/installations/$InstallationId/access_tokens" `
+        -Headers @{
+            Authorization = "Bearer $head.$body.$([Buffers.Text.Base64Url]::EncodeToString($sig))"
+            Accept = 'application/vnd.github+json'
+        } `
         -ContentType application/json `
-        -Body (@{ repositories = $Repositories; permissions = $Permissions } | ConvertTo-Json -Compress)).token
+        -Body (
+            @{ repositories = $Repositories; permissions = $Permissions } | ConvertTo-Json -Compress
+        )
+    ).token
 }
 
 function claude-box {
