@@ -47,7 +47,7 @@ function claude-box {
 
     $tok = $null
     try {
-        $pem = & $op document get "GitHub App - Claude" --vault Private | Out-String
+        $pem = (& $op document get "GitHub App - Claude" --vault Private) -join "`n"
         # generate an installation access token for using my claude github app (GH_TOKEN)
         $tok = New-GitHubAppToken -Pem $pem -AppId '5705097' -InstallationId '180709134' `
             -Repositories $Repo -Permissions @{ contents = 'write' ; pull_requests = 'write' }
