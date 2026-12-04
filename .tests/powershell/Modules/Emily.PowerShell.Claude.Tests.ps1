@@ -44,6 +44,8 @@ BeforeAll {
     function global:Invoke-FakeWsl([object[]]$Arguments) {
         Add-FakeCall wsl $Arguments
         if ($global:ClaudeBoxFailWsl) { throw 'wsl broke' }
+        # The clone is the call that runs sh -c; it fails like a program, with an exit code
+        $global:LASTEXITCODE = ($global:ClaudeBoxFailClone -and $Arguments -contains '-c') ? 1 : 0
     }
 
     # A function wins over a program of the same name, so these catch calls by name
@@ -87,6 +89,7 @@ Describe 'claude-box' -Tag Unit {
         $global:ClaudeBoxIssued = 0
         $global:ClaudeBoxFailClaudeToken = $false
         $global:ClaudeBoxFailWsl = $false
+        $global:ClaudeBoxFailClone = $false
 
         # Programs looked up with Get-Command would otherwise be the real ones
         Mock -ModuleName Emily.PowerShell.Claude Get-Command { { Invoke-FakeGh $args } } -ParameterFilter { "$Name" -in 'gh', 'gh.exe' }
@@ -213,6 +216,18 @@ Describe 'claude-box' -Tag Unit {
             { claude-box -Repo zz-test-repo } | Should -Throw '*wsl broke*'
             $env:GH_TOKEN | Should -BeNullOrEmpty
             $env:CLAUDE_CODE_OAUTH_TOKEN | Should -BeNullOrEmpty
+            Test-Revoked | Should -BeTrue
+        }
+
+        # A native program's exit code doesn't trip $ErrorActionPreference = 'Stop', so a failed
+        # clone has to be checked for, or claude starts in a folder that doesn't exist
+        It 'stops before starting claude when the clone fails, and cleans up' {
+            $global:ClaudeBoxFailClone = $true
+            { claude-box -Repo zz-test-repo } | Should -Throw
+            Get-Call wsl | Where-Object { $_.Args -contains 'claude' } | Should -BeNullOrEmpty
+            Test-Path Env:GH_TOKEN | Should -BeFalse
+            Test-Path Env:CLAUDE_CODE_OAUTH_TOKEN | Should -BeFalse
+            $env:WSLENV | Should -Be 'EXISTING/p'
             Test-Revoked | Should -BeTrue
         }
     }
