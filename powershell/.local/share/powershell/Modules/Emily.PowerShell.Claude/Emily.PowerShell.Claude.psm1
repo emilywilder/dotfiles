@@ -52,7 +52,7 @@ function claude-box {
         $tok = New-GitHubAppToken -Pem $pem -AppId '5705097' -InstallationId '180709134' `
             -Repositories $Repo -Permissions @{ contents = 'write' ; pull_requests = 'write' }
         Remove-Variable pem
-        # get a custom OAUTH token for claude to use inside the WSL isntance
+        # get a custom OAUTH token for claude to use inside the WSL instance
         $claudeTok = & $op read "op://AI Agents/Claude Code - claude-box/token"
         # check that we have both tokens
         if (-not $tok -or -not $claudeTok) {
