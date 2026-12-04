@@ -81,4 +81,4 @@ function claude-box {
     }
 }
 
-Export-ModuleMember -Function * -Alias *
+Export-ModuleMember -Function claude-box
