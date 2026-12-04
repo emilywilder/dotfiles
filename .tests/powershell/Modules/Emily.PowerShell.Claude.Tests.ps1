@@ -147,6 +147,14 @@ Describe 'claude-box' -Tag Unit {
             Test-Path Env:CLAUDE_CODE_OAUTH_TOKEN | Should -BeFalse
             Test-Revoked | Should -BeTrue
         }
+
+        # Typed, as the -- form only works that way: PowerShell drops the -- itself
+        It 'shows its help for <_>, and runs nothing' -ForEach '--help', '-- --help' {
+            $help = & ([scriptblock]::Create("claude-box $_")) | Out-String
+            $help | Should -BeLike '*Starts Claude Code in the claude-box WSL distro*'
+            $global:ClaudeBoxCalls | Should -BeNullOrEmpty
+            $global:ClaudeBoxRequests | Should -BeNullOrEmpty
+        }
     }
 
     # Everything after the repo name is for claude, typed as you would at the prompt. Each case
@@ -167,6 +175,7 @@ Describe 'claude-box' -Tag Unit {
             @{ Typed = '--resume';          Expected = @('--resume') }
             @{ Typed = '--model opus';      Expected = @('--model', 'opus') }
             @{ Typed = '-- -p hi';          Expected = @('-p', 'hi') }
+            @{ Typed = '--help';            Expected = @('--help') }
         ) {
             & ([scriptblock]::Create("claude-box zz-test-repo $Typed"))
             $launch = Get-Call wsl | Select-Object -Last 1

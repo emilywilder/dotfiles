@@ -56,6 +56,7 @@ function Write-BoxStatus([string]$Message) {
 
 .DESCRIPTION
     claude-box <repo> [claude's options]
+    claude-box --help
 
     The first argument is the repository name: letters, digits, '.', '_' and '-', starting
     with a letter or digit. Everything after it is passed to claude unchanged, short options
@@ -92,6 +93,12 @@ function Write-BoxStatus([string]$Message) {
 
     Continues the last conversation without claude-box's status lines.
 
+.EXAMPLE
+    claude-box --help
+
+    Shows this help. After a repo name, --help goes to claude: claude-box dotfiles --help
+    shows claude's own help.
+
 .NOTES
     Needs PowerShell 7.5 or later, the 1Password CLI (found by Get-TrustedOp), and the
     claude-box WSL distro with gh, git and claude installed.
@@ -102,13 +109,20 @@ function claude-box {
     # PowerShell drops a --, so claude-box <repo> -- -p still works.
     $ErrorActionPreference = 'Stop'
 
+    # only in place of the repo name; after it, --help is claude's
+    if ($args.Count -and $args[0] -ceq '--help') {
+        Get-Help claude-box
+        return
+    }
+
     # Checked before anything runs:
     # - [A-Za-z0-9] first means the name can't start with - (read as an option) or . (so not . or ..)
     # - \z, not $: in .NET, $ also matches before a final newline
     # - -cnotmatch is case-sensitive. Ignoring case, [A-Za-z] also matches K (U+212A) and İ (U+0130)
     $Repo = "$($args[0])"
     if ($Repo -cnotmatch '^[A-Za-z0-9][A-Za-z0-9._-]*\z') {
-        throw "usage: claude-box <repo> [claude's options] ('$Repo' isn't a repo name)"
+        throw ("usage: claude-box <repo> [claude's options] ('$Repo' isn't a repo name). " +
+            'See claude-box --help')
     }
     $Rest = @($args | Select-Object -Skip 1)
 
