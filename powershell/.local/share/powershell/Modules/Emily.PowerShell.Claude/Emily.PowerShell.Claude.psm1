@@ -2,12 +2,11 @@
 
 function claude-box {
     [CmdletBinding()]
-    # - (?!\.{1,2}\z) rejects exactly . and ..
+    # - [A-Za-z0-9] first means the name can't start with - (read as an option) or . (so not . or ..)
     # - \z, not $: in .NET, $ also matches before a final newline
-    # - [A-Za-z0-9] first means the name can't start with -, so it can't be read as an option.
     # - A failed ValidatePattern stops the call before the body runs
     param(
-        [Parameter(Mandatory)][ValidatePattern('^(?!\.{1,2}\z)[A-Za-z0-9][A-Za-z0-9._-]*\z')][string]$Repo,
+        [Parameter(Mandatory)][ValidatePattern('^[A-Za-z0-9][A-Za-z0-9._-]*\z')][string]$Repo,
         [Parameter(ValueFromRemainingArguments)][string[]]$Rest
     )
 
