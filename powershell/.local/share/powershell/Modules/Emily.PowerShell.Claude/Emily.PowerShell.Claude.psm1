@@ -4,10 +4,11 @@ function claude-box {
     [CmdletBinding()]
     # - [A-Za-z0-9] first means the name can't start with - (read as an option) or . (so not . or ..)
     # - \z, not $: in .NET, $ also matches before a final newline
+    # - Options = 'None' makes it case-sensitive. Ignoring case, [A-Za-z] also matches K (U+212A) and İ (U+0130)
     # - A failed ValidatePattern stops the call before the body runs
     param(
         [Parameter(Mandatory)]
-        [ValidatePattern('^[A-Za-z0-9][A-Za-z0-9._-]*\z')]
+        [ValidatePattern('^[A-Za-z0-9][A-Za-z0-9._-]*\z', Options = 'None')]
         [string]$Repo,
 
         [Parameter(ValueFromRemainingArguments)]
