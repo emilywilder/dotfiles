@@ -101,7 +101,15 @@ function claude-box {
         $dir = "/home/claude/code/$Repo"
         # pass dir and Repo as arguments to sh instead of being interpreted as shell code
         # the sh script reports an existing clone; gh reports a new one itself
-        wsl -d claude-box --exec sh -c 'if test -d "$1"; then echo "claude-box: using the existing clone at $1"; else gh repo clone "emilywilder/$2" "$1"; fi' sh $dir $Repo
+        # a here-string takes the file's line endings, and sh fails on CRLF, so strip any `r
+        $clone = @'
+if test -d "$1"; then
+    echo "claude-box: using the existing clone at $1"
+else
+    gh repo clone "emilywilder/$2" "$1"
+fi
+'@.Replace("`r", '')
+        wsl -d claude-box --exec sh -c $clone sh $dir $Repo
         if ($LASTEXITCODE) {
             throw "couldn't clone emilywilder/$Repo (wsl exited with $LASTEXITCODE)"
         }
@@ -119,7 +127,8 @@ function claude-box {
                     -Headers @{ Authorization = "Bearer $tok" }
                 Write-BoxStatus 'done: tokens removed from the environment and revoked'
             } catch {
-                Write-Warning "claude-box: couldn't revoke the GitHub token (it expires within an hour): $($_.Exception.Message)"
+                Write-Warning ("claude-box: couldn't revoke the GitHub token (it expires within an hour): " +
+                    $_.Exception.Message)
             }
         }
     }
