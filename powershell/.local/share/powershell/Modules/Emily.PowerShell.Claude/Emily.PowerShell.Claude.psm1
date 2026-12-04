@@ -6,8 +6,12 @@ function claude-box {
     # - \z, not $: in .NET, $ also matches before a final newline
     # - A failed ValidatePattern stops the call before the body runs
     param(
-        [Parameter(Mandatory)][ValidatePattern('^[A-Za-z0-9][A-Za-z0-9._-]*\z')][string]$Repo,
-        [Parameter(ValueFromRemainingArguments)][string[]]$Rest
+        [Parameter(Mandatory)]
+        [ValidatePattern('^[A-Za-z0-9][A-Za-z0-9._-]*\z')]
+        [string]$Repo,
+
+        [Parameter(ValueFromRemainingArguments)]
+        [string[]]$Rest
     )
 
     $ErrorActionPreference = 'Stop'
