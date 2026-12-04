@@ -192,6 +192,13 @@ Describe 'claude-box' -Tag Unit {
             $global:ClaudeBoxRequests | Should -BeNullOrEmpty
         }
 
+        # A .NET regex ending in $ lets this through: $ also matches before a final newline
+        It 'rejects a name with a trailing newline' {
+            { claude-box -Repo "zz`n" } | Should -Throw
+            $global:ClaudeBoxCalls | Should -BeNullOrEmpty
+            $global:ClaudeBoxRequests | Should -BeNullOrEmpty
+        }
+
         It 'is not part of the sh command text' {
             claude-box -Repo zz-test-repo
             $scripts = foreach ($call in Get-Call wsl) {
