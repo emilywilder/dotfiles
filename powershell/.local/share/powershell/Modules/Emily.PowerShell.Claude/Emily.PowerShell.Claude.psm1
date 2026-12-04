@@ -44,7 +44,8 @@ function claude-box {
         $env:WSLENV = "GH_TOKEN/u:CLAUDE_CODE_OAUTH_TOKEN/u"
 
         $dir = "/home/claude/code/$Repo"
-        wsl -d claude-box -- sh -c "test -d $dir || gh repo clone emilywilder/$Repo $dir"
+        # pass dir and Repo as arguments to sh instead of being interpreted as shell code
+        wsl -d claude-box --exec sh -c 'test -d "$1" || gh repo clone "emilywilder/$2" "$1"' sh $dir $Repo
         wsl -d claude-box --cd $dir -- claude @Rest
     } finally {
         foreach ($k in $saved.Keys) {
