@@ -43,6 +43,13 @@ function New-GitHubAppToken(
     ).token
 }
 
+# Status lines for claude-box. Write-Host goes to the information stream, so -InformationAction Ignore
+# silences them, and $PSStyle honours NO_COLOR. Never pass a token or anything from op to this.
+# [AI:Claude]
+function Write-BoxStatus([string]$Message) {
+    Write-Host "$($PSStyle.Foreground.BrightBlack)claude-box:$($PSStyle.Reset) $Message"
+}
+
 function claude-box {
     [CmdletBinding()]
     # - [A-Za-z0-9] first means the name can't start with - (read as an option) or . (so not . or ..)
@@ -71,6 +78,7 @@ function claude-box {
     $tok = $null
     try {
         # generate an installation access token for using my claude github app (GH_TOKEN)
+        Write-BoxStatus "creating a GitHub token for emilywilder/$Repo (key from 1Password)"
         $tok = New-GitHubAppToken `
             -Pem ((& $op document get "GitHub App - Claude" --vault Private) -join "`n") `
             -AppId '5705097' `
@@ -78,6 +86,7 @@ function claude-box {
             -Repositories $Repo `
             -Permissions @{ contents = 'write' ; pull_requests = 'write' }
         # get a custom OAUTH token for claude to use inside the WSL instance
+        Write-BoxStatus 'reading the Claude Code token from 1Password'
         $claudeTok = & $op read "op://AI Agents/Claude Code - claude-box/token"
         # check that we have both tokens
         if (-not $tok -or -not $claudeTok) {
@@ -91,18 +100,27 @@ function claude-box {
 
         $dir = "/home/claude/code/$Repo"
         # pass dir and Repo as arguments to sh instead of being interpreted as shell code
-        wsl -d claude-box --exec sh -c 'test -d "$1" || gh repo clone "emilywilder/$2" "$1"' sh $dir $Repo
+        # the sh script reports an existing clone; gh reports a new one itself
+        wsl -d claude-box --exec sh -c 'if test -d "$1"; then echo "claude-box: using the existing clone at $1"; else gh repo clone "emilywilder/$2" "$1"; fi' sh $dir $Repo
         if ($LASTEXITCODE) {
             throw "couldn't clone emilywilder/$Repo (wsl exited with $LASTEXITCODE)"
         }
+        Write-BoxStatus "starting Claude in $dir"
         wsl -d claude-box --cd $dir -- claude @Rest
     } finally {
         foreach ($k in $saved.Keys) {
             [Environment]::SetEnvironmentVariable($k, $saved[$k] ?? [NullString]::Value)
         }
         if ($tok) {
-            Invoke-RestMethod -Method Delete -Uri https://api.github.com/installation/token `
-                -Headers @{ Authorization = "Bearer $tok" } -ErrorAction Continue
+            Write-BoxStatus 'revoking the GitHub token'
+            # the token expires within an hour anyway, so a failed revoke is a warning, not an error
+            try {
+                Invoke-RestMethod -Method Delete -Uri https://api.github.com/installation/token `
+                    -Headers @{ Authorization = "Bearer $tok" }
+                Write-BoxStatus 'done: tokens removed from the environment and revoked'
+            } catch {
+                Write-Warning "claude-box: couldn't revoke the GitHub token (it expires within an hour): $($_.Exception.Message)"
+            }
         }
     }
 }
