@@ -131,6 +131,30 @@ Describe 'claude-box' -Tag Unit {
         }
     }
 
+    # Helpers like New-GitHubAppToken turn the private key into a token, so only claude-box is public.
+    # A loaded module exports only what both the manifest and Export-ModuleMember allow, so each
+    # is checked on its own: either one alone would still hide the helper.
+    Context 'exports' {
+        It 'lists only claude-box in the manifest' {
+            $psd1 = Join-Path (Get-RepoModulePath) Emily.PowerShell.Claude Emily.PowerShell.Claude.psd1
+            @((Import-PowerShellDataFile $psd1).FunctionsToExport) | Should -Be @('claude-box')
+        }
+
+        # A new runspace keeps the direct import from replacing the module the other tests use
+        It 'exports only claude-box when the .psm1 is imported directly' {
+            $psm1 = Join-Path (Get-RepoModulePath) Emily.PowerShell.Claude Emily.PowerShell.Claude.psm1
+            $ps = [powershell]::Create()
+            try {
+                $names = $ps.AddScript({
+                    param($Path)
+                    (Import-Module $Path -PassThru -DisableNameChecking -ErrorAction Stop).ExportedCommands.Keys
+                }).AddArgument($psm1).Invoke() | ForEach-Object { "$_" }
+                $ps.Streams.Error | Should -BeNullOrEmpty
+            } finally { $ps.Dispose() }
+            @($names) | Should -Be @('claude-box')
+        }
+    }
+
     Context 'the private key (S1)' {
         It 'is never in the arguments of another program' {
             claude-box -Repo zz-test-repo
