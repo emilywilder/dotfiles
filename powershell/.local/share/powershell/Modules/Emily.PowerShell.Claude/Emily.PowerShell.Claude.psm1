@@ -48,12 +48,10 @@ function claude-box {
     $tok = $null
     try {
         $pem = & $op document get "GitHub App - Claude" --vault Private | Out-String
-        $appID = & $op read "op://Private/GitHub App - Claude/App ID"
-        $insID = & $op read "op://Private/GitHub App - Claude/Installation ID"
         # generate an installation access token for using my claude github app (GH_TOKEN)
-        $tok = New-GitHubAppToken -Pem $pem -AppId $appID -InstallationId $insID `
+        $tok = New-GitHubAppToken -Pem $pem -AppId '5705097' -InstallationId '180709134' `
             -Repositories $Repo -Permissions @{ contents = 'write' ; pull_requests = 'write' }
-        Remove-Variable pem, appID, insID
+        Remove-Variable pem
         # get a custom OAUTH token for claude to use inside the WSL isntance
         $claudeTok = & $op read "op://AI Agents/Claude Code - claude-box/token"
         # check that we have both tokens
