@@ -50,11 +50,56 @@ function Write-BoxStatus([string]$Message) {
     Write-Host "$($PSStyle.Foreground.BrightBlack)claude-box:$($PSStyle.Reset) $Message"
 }
 
-# claude-box <repo> [claude's options]
-# A simple function, so everything after the repo name reaches claude as typed. An advanced
-# function would take -d and -v as -Debug and -Verbose, and find -p, -r and -w ambiguous.
-# PowerShell drops a --, so claude-box <repo> -- -p still works.
+<#
+.SYNOPSIS
+    Starts Claude Code in the claude-box WSL distro, in a clone of emilywilder/<repo>.
+
+.DESCRIPTION
+    claude-box <repo> [claude's options]
+
+    The first argument is the repository name: letters, digits, '.', '_' and '-', starting
+    with a letter or digit. Everything after it is passed to claude unchanged, short options
+    such as -p and -r included.
+
+    claude-box:
+    1. Creates a GitHub token for emilywilder/<repo> only, allowed to write contents and pull
+       requests. It's signed with the GitHub App key from 1Password.
+    2. Reads the Claude Code token from 1Password.
+    3. Clones the repo into /home/claude/code/<repo>, unless it's already there.
+    4. Starts claude in that directory. Only the two tokens reach the box.
+    5. Afterwards, removes the tokens from the environment and revokes the GitHub token. If
+       the revoke fails, it warns: the token expires within an hour anyway.
+
+    Status lines go to the information stream; add 6>$null to hide them.
+
+.EXAMPLE
+    claude-box dotfiles
+
+    Starts a new Claude session in emilywilder/dotfiles.
+
+.EXAMPLE
+    claude-box dotfiles --resume
+
+    Picks a conversation to resume.
+
+.EXAMPLE
+    claude-box dotfiles -p "list the open TODOs"
+
+    Asks one question, prints the answer and exits.
+
+.EXAMPLE
+    claude-box dotfiles -c 6>$null
+
+    Continues the last conversation without claude-box's status lines.
+
+.NOTES
+    Needs PowerShell 7.5 or later, the 1Password CLI (found by Get-TrustedOp), and the
+    claude-box WSL distro with gh, git and claude installed.
+#>
 function claude-box {
+    # A simple function, so everything after the repo name reaches claude as typed. An advanced
+    # function would take -d and -v as -Debug and -Verbose, and find -p, -r and -w ambiguous.
+    # PowerShell drops a --, so claude-box <repo> -- -p still works.
     $ErrorActionPreference = 'Stop'
 
     # Checked before anything runs:
