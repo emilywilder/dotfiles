@@ -11,11 +11,12 @@ BeforeAll {
 
     $global:ClaudeBoxRsa = [Security.Cryptography.RSA]::Create(2048)
 
-    # Records a call to a faked program, with the environment it would have inherited
+    # Records a call to a faked program, with the environment it would have inherited.
+    # A real program never sees a $null argument (splatting an unset array gives one), so it's dropped.
     function global:Add-FakeCall([string]$Program, [object[]]$Arguments) {
         $global:ClaudeBoxCalls.Add([pscustomobject]@{
             Program = $Program
-            Args    = @($Arguments | ForEach-Object { "$_" })
+            Args    = @($Arguments | Where-Object { $null -ne $_ } | ForEach-Object { "$_" })
             WSLENV  = $env:WSLENV
             GhToken = $env:GH_TOKEN
         })
@@ -145,6 +146,36 @@ Describe 'claude-box' -Tag Unit {
             Test-Path Env:GH_TOKEN | Should -BeFalse
             Test-Path Env:CLAUDE_CODE_OAUTH_TOKEN | Should -BeFalse
             Test-Revoked | Should -BeTrue
+        }
+    }
+
+    # Everything after the repo name is for claude, typed as you would at the prompt. Each case
+    # is parsed from text, because a splatted array would reach claude-box as plain strings and
+    # hide what PowerShell does with a typed -p. Long options always got through; short ones
+    # could be taken by PowerShell: -p and -r were ambiguous, and -d and -v became -Debug and
+    # -Verbose. A -- before the options stops that, and PowerShell drops the -- itself.
+    Context "claude's options" {
+        It 'passes <Typed> to claude unchanged' -ForEach @(
+            @{ Typed = '';                  Expected = @() }
+            @{ Typed = '-c';                Expected = @('-c') }
+            @{ Typed = '-r';                Expected = @('-r') }
+            @{ Typed = '-p hi';             Expected = @('-p', 'hi') }
+            @{ Typed = "-p 'fix the bug'";  Expected = @('-p', 'fix the bug') }
+            @{ Typed = '-d';                Expected = @('-d') }
+            @{ Typed = '-v';                Expected = @('-v') }
+            @{ Typed = '-c -d';             Expected = @('-c', '-d') }
+            @{ Typed = '--resume';          Expected = @('--resume') }
+            @{ Typed = '--model opus';      Expected = @('--model', 'opus') }
+            @{ Typed = '-- -p hi';          Expected = @('-p', 'hi') }
+        ) {
+            & ([scriptblock]::Create("claude-box zz-test-repo $Typed"))
+            $launch = Get-Call wsl | Select-Object -Last 1
+            $i = [Array]::IndexOf($launch.Args, 'claude')
+            $i | Should -BeGreaterThan -1
+            $passed = @($launch.Args | Select-Object -Skip ($i + 1))
+            $passed | Should -Be $Expected
+            # the clone still got the repo name, so it wasn't taken for an option either
+            (Get-Call wsl | Select-Object -First 1).Args | Should -Contain 'zz-test-repo'
         }
     }
 
