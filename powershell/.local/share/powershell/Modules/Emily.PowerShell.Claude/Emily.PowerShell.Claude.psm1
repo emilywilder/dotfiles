@@ -43,29 +43,29 @@ function New-GitHubAppToken(
     ).token
 }
 
-# Status lines for claude-box. Write-Host goes to the information stream, so -InformationAction Ignore
-# silences them, and $PSStyle honours NO_COLOR. Never pass a token or anything from op to this.
+# Status lines for claude-box. Write-Host goes to the information stream, so 6>$null silences
+# them, and $PSStyle honours NO_COLOR. Never pass a token or anything from op to this.
 # [AI:Claude]
 function Write-BoxStatus([string]$Message) {
     Write-Host "$($PSStyle.Foreground.BrightBlack)claude-box:$($PSStyle.Reset) $Message"
 }
 
+# claude-box <repo> [claude's options]
+# A simple function, so everything after the repo name reaches claude as typed. An advanced
+# function would take -d and -v as -Debug and -Verbose, and find -p, -r and -w ambiguous.
+# PowerShell drops a --, so claude-box <repo> -- -p still works.
 function claude-box {
-    [CmdletBinding()]
+    $ErrorActionPreference = 'Stop'
+
+    # Checked before anything runs:
     # - [A-Za-z0-9] first means the name can't start with - (read as an option) or . (so not . or ..)
     # - \z, not $: in .NET, $ also matches before a final newline
-    # - Options = 'None' makes it case-sensitive. Ignoring case, [A-Za-z] also matches K (U+212A) and İ (U+0130)
-    # - A failed ValidatePattern stops the call before the body runs
-    param(
-        [Parameter(Mandatory)]
-        [ValidatePattern('^[A-Za-z0-9][A-Za-z0-9._-]*\z', Options = 'None')]
-        [string]$Repo,
-
-        [Parameter(ValueFromRemainingArguments)]
-        [string[]]$Rest
-    )
-
-    $ErrorActionPreference = 'Stop'
+    # - -cnotmatch is case-sensitive. Ignoring case, [A-Za-z] also matches K (U+212A) and İ (U+0130)
+    $Repo = "$($args[0])"
+    if ($Repo -cnotmatch '^[A-Za-z0-9][A-Za-z0-9._-]*\z') {
+        throw "usage: claude-box <repo> [claude's options] ('$Repo' isn't a repo name)"
+    }
+    $Rest = @($args | Select-Object -Skip 1)
 
     $op = Get-TrustedOp
 

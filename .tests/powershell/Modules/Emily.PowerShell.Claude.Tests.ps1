@@ -85,8 +85,9 @@ Describe 'claude-box' -Tag Unit {
         $env:WSLENV = 'EXISTING/p'
         Remove-Item Env:GH_TOKEN, Env:CLAUDE_CODE_OAUTH_TOKEN -ErrorAction Ignore
 
-        # Keeps the status lines out of the test output, whether they come from Write-Host or Write-Information
-        $PSDefaultParameterValues['claude-box:InformationAction'] = 'Ignore'
+        # Keeps the status lines out of the test output
+        Mock -ModuleName Emily.PowerShell.Claude Write-Host { }
+        Mock -ModuleName Emily.PowerShell.Claude Write-Information { }
 
         $global:ClaudeBoxCalls = [Collections.Generic.List[object]]::new()
         $global:ClaudeBoxRequests = [Collections.Generic.List[object]]::new()
@@ -122,13 +123,12 @@ Describe 'claude-box' -Tag Unit {
     }
 
     AfterEach {
-        $PSDefaultParameterValues.Remove('claude-box:InformationAction')
         Restore-Environment $savedEnv
     }
 
     Context 'what it does' {
         It 'launches claude in the repo, passing on the other arguments' {
-            claude-box -Repo zz-test-repo --resume
+            claude-box zz-test-repo --resume
             $launch = Get-Call wsl | Select-Object -Last 1
             $launch.Args | Should -Contain '/home/claude/code/zz-test-repo'
             $launch.Args | Should -Contain 'claude'
@@ -136,12 +136,12 @@ Describe 'claude-box' -Tag Unit {
         }
 
         It 'gives wsl the GitHub token' {
-            claude-box -Repo zz-test-repo
+            claude-box zz-test-repo
             (Get-Call wsl | Select-Object -Last 1).GhToken | Should -Be 'ghs_test'
         }
 
         It 'removes the tokens and revokes the GitHub one afterwards' {
-            claude-box -Repo zz-test-repo
+            claude-box zz-test-repo
             # gone, not just empty
             Test-Path Env:GH_TOKEN | Should -BeFalse
             Test-Path Env:CLAUDE_CODE_OAUTH_TOKEN | Should -BeFalse
@@ -205,7 +205,7 @@ Describe 'claude-box' -Tag Unit {
 
     Context 'the private key (S1)' {
         It 'is never in the arguments of another program' {
-            claude-box -Repo zz-test-repo
+            claude-box zz-test-repo
             Get-Call wsl | Should -Not -BeNullOrEmpty
             $exposed = foreach ($call in $global:ClaudeBoxCalls) {
                 foreach ($arg in $call.Args) {
@@ -223,7 +223,7 @@ Describe 'claude-box' -Tag Unit {
 
     Context 'the GitHub token (S2)' {
         It 'is limited to this repo and to named permissions' {
-            claude-box -Repo zz-test-repo
+            claude-box zz-test-repo
             $request = $global:ClaudeBoxRequests | Where-Object { $_.Method -eq 'Post' -and $_.Uri -like '*/app/installations/*/access_tokens' }
             $request | Should -Not -BeNullOrEmpty -Because 'the token should be requested from GitHub with a scope'
             Assert-AppIdentifier 'Installation ID' 456 ($request.Uri -replace '^.*/app/installations/([^/]*)/access_tokens$', '$1')
@@ -233,7 +233,7 @@ Describe 'claude-box' -Tag Unit {
         }
 
         It 'is requested with a JWT signed by the app key' {
-            claude-box -Repo zz-test-repo
+            claude-box zz-test-repo
             $request = $global:ClaudeBoxRequests | Where-Object Method -eq 'Post'
             $request | Should -Not -BeNullOrEmpty
             $head, $payload, $signature = ($request.Headers.Authorization -replace '^Bearer ').Split('.')
@@ -249,7 +249,7 @@ Describe 'claude-box' -Tag Unit {
     Context 'failures (S3)' {
         It 'starts nothing and leaves no token behind when the Claude token cannot be read' {
             $global:ClaudeBoxFailClaudeToken = $true
-            try { claude-box -Repo zz-test-repo } catch { }
+            try { claude-box zz-test-repo } catch { }
             Get-Call wsl | Should -BeNullOrEmpty
             $env:GH_TOKEN | Should -BeNullOrEmpty
             $env:CLAUDE_CODE_OAUTH_TOKEN | Should -BeNullOrEmpty
@@ -258,7 +258,7 @@ Describe 'claude-box' -Tag Unit {
 
         It 'cleans up when wsl fails' {
             $global:ClaudeBoxFailWsl = $true
-            { claude-box -Repo zz-test-repo } | Should -Throw '*wsl broke*'
+            { claude-box zz-test-repo } | Should -Throw '*wsl broke*'
             $env:GH_TOKEN | Should -BeNullOrEmpty
             $env:CLAUDE_CODE_OAUTH_TOKEN | Should -BeNullOrEmpty
             Test-Revoked | Should -BeTrue
@@ -268,7 +268,7 @@ Describe 'claude-box' -Tag Unit {
         # clone has to be checked for, or claude starts in a folder that doesn't exist
         It 'stops before starting claude when the clone fails, and cleans up' {
             $global:ClaudeBoxFailClone = $true
-            { claude-box -Repo zz-test-repo } | Should -Throw
+            { claude-box zz-test-repo } | Should -Throw
             Get-Call wsl | Where-Object { $_.Args -contains 'claude' } | Should -BeNullOrEmpty
             Test-Path Env:GH_TOKEN | Should -BeFalse
             Test-Path Env:CLAUDE_CODE_OAUTH_TOKEN | Should -BeFalse
@@ -279,7 +279,7 @@ Describe 'claude-box' -Tag Unit {
         # The token expires within an hour anyway, so a failed revoke is worth a warning, not an error
         It 'warns, without an error, when the token cannot be revoked' {
             $global:ClaudeBoxFailRevoke = $true
-            $output = claude-box -Repo zz-test-repo 2>&1 3>&1
+            $output = claude-box zz-test-repo 2>&1 3>&1
             @($output | Where-Object { $_ -is [Management.Automation.ErrorRecord] }) | Should -BeNullOrEmpty
             $warnings = @($output | Where-Object { $_ -is [Management.Automation.WarningRecord] })
             $warnings | Should -Not -BeNullOrEmpty
@@ -292,14 +292,21 @@ Describe 'claude-box' -Tag Unit {
 
     Context 'the repo name (S4)' {
         It "rejects '<_>' before running anything" -ForEach '.', '..', 'a b', 'x;rm', '$(id)' {
-            { claude-box -Repo $_ } | Should -Throw
+            { claude-box $_ } | Should -Throw
+            $global:ClaudeBoxCalls | Should -BeNullOrEmpty
+            $global:ClaudeBoxRequests | Should -BeNullOrEmpty
+        }
+
+        # Typed, so an option where the repo should be is read the way you'd type it
+        It "rejects '<_>', with no repo first, before running anything" -ForEach '', '-p hi', '--resume', '-- -c' {
+            { & ([scriptblock]::Create("claude-box $_")) } | Should -Throw '*usage: claude-box*'
             $global:ClaudeBoxCalls | Should -BeNullOrEmpty
             $global:ClaudeBoxRequests | Should -BeNullOrEmpty
         }
 
         # A .NET regex ending in $ lets this through: $ also matches before a final newline
         It 'rejects a name with a trailing newline' {
-            { claude-box -Repo "zz`n" } | Should -Throw
+            { claude-box "zz`n" } | Should -Throw
             $global:ClaudeBoxCalls | Should -BeNullOrEmpty
             $global:ClaudeBoxRequests | Should -BeNullOrEmpty
         }
@@ -310,13 +317,13 @@ Describe 'claude-box' -Tag Unit {
             @{ Name = 'U+212A KELVIN SIGN'; Value = "$([char]0x212A)" }
             @{ Name = 'U+0130 CAPITAL I WITH DOT ABOVE'; Value = "a$([char]0x0130)" }
         ) {
-            { claude-box -Repo $Value } | Should -Throw
+            { claude-box $Value } | Should -Throw
             $global:ClaudeBoxCalls | Should -BeNullOrEmpty
             $global:ClaudeBoxRequests | Should -BeNullOrEmpty
         }
 
         It 'is not part of the sh command text' {
-            claude-box -Repo zz-test-repo
+            claude-box zz-test-repo
             $scripts = foreach ($call in Get-Call wsl) {
                 $i = [Array]::IndexOf($call.Args, '-c')
                 if ($i -ge 0) { $call.Args[$i + 1] }
@@ -329,27 +336,27 @@ Describe 'claude-box' -Tag Unit {
     Context 'WSLENV (S5)' {
         # Only the two tokens go into the box, not whatever Windows already lists
         It 'shares only the tokens with the box, dropping existing entries' {
-            claude-box -Repo zz-test-repo
+            claude-box zz-test-repo
             foreach ($call in Get-Call wsl) {
                 $call.WSLENV -split ':' | Sort-Object | Should -Be 'CLAUDE_CODE_OAUTH_TOKEN/u', 'GH_TOKEN/u'
             }
         }
 
         It 'is put back afterwards' {
-            claude-box -Repo zz-test-repo
+            claude-box zz-test-repo
             $env:WSLENV | Should -Be 'EXISTING/p'
         }
 
         It 'stays unset if it was unset' {
             Remove-Item Env:WSLENV
-            claude-box -Repo zz-test-repo
+            claude-box zz-test-repo
             Test-Path Env:WSLENV | Should -BeFalse
         }
     }
 
     Context '1Password (S7)' {
         It 'reads secrets only through the op that Get-TrustedOp returns' {
-            claude-box -Repo zz-test-repo
+            claude-box zz-test-repo
             Get-Call path-op | Should -BeNullOrEmpty
             Get-Call op | Should -Not -BeNullOrEmpty
         }
@@ -357,7 +364,7 @@ Describe 'claude-box' -Tag Unit {
         # A PowerShell operator inside a native call, as in (& $op document get ... -join "`n"),
         # is passed to op as arguments. The fake ignores them, but the real op rejects unknown options.
         It 'gives op no single-dash options or newlines' {
-            claude-box -Repo zz-test-repo
+            claude-box zz-test-repo
             $bad = foreach ($call in Get-Call op) {
                 $call.Args | Where-Object { $_ -match '^-[^-]' -or $_.Contains("`n") }
             }
@@ -366,7 +373,7 @@ Describe 'claude-box' -Tag Unit {
 
         It 'does nothing when op is not trusted' {
             Mock -ModuleName Emily.PowerShell.Claude Get-TrustedOp { throw 'untrusted op' }
-            { claude-box -Repo zz-test-repo } | Should -Throw '*untrusted op*'
+            { claude-box zz-test-repo } | Should -Throw '*untrusted op*'
             $global:ClaudeBoxCalls | Should -BeNullOrEmpty
             $env:WSLENV | Should -Be 'EXISTING/p'
         }
