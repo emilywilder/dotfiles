@@ -222,12 +222,12 @@ Describe 'claude-box' -Tag Unit {
     }
 
     Context 'WSLENV (S5)' {
-        It 'keeps the entries already there while adding the tokens' {
+        # Only the two tokens go into the box, not whatever Windows already lists
+        It 'shares only the tokens with the box, dropping existing entries' {
             claude-box -Repo zz-test-repo
-            $entries = (Get-Call wsl | Select-Object -Last 1).WSLENV -split ':'
-            $entries | Should -Contain 'EXISTING/p'
-            $entries | Should -Contain 'GH_TOKEN/u'
-            $entries | Should -Contain 'CLAUDE_CODE_OAUTH_TOKEN/u'
+            foreach ($call in Get-Call wsl) {
+                $call.WSLENV -split ':' | Sort-Object | Should -Be 'CLAUDE_CODE_OAUTH_TOKEN/u', 'GH_TOKEN/u'
+            }
         }
 
         It 'is put back afterwards' {
