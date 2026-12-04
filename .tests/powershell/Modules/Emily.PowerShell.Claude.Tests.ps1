@@ -281,6 +281,16 @@ Describe 'claude-box' -Tag Unit {
             Get-Call op | Should -Not -BeNullOrEmpty
         }
 
+        # A PowerShell operator inside a native call, as in (& $op document get ... -join "`n"),
+        # is passed to op as arguments. The fake ignores them, but the real op rejects unknown options.
+        It 'gives op no single-dash options or newlines' {
+            claude-box -Repo zz-test-repo
+            $bad = foreach ($call in Get-Call op) {
+                $call.Args | Where-Object { $_ -match '^-[^-]' -or $_.Contains("`n") }
+            }
+            $bad | Should -BeNullOrEmpty
+        }
+
         It 'does nothing when op is not trusted' {
             Mock -ModuleName Emily.PowerShell.Claude Get-TrustedOp { throw 'untrusted op' }
             { claude-box -Repo zz-test-repo } | Should -Throw '*untrusted op*'
