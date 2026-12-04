@@ -84,12 +84,16 @@ Describe 'claude-box' -Tag Unit {
         $env:WSLENV = 'EXISTING/p'
         Remove-Item Env:GH_TOKEN, Env:CLAUDE_CODE_OAUTH_TOKEN -ErrorAction Ignore
 
+        # Keeps the status lines out of the test output, whether they come from Write-Host or Write-Information
+        $PSDefaultParameterValues['claude-box:InformationAction'] = 'Ignore'
+
         $global:ClaudeBoxCalls = [Collections.Generic.List[object]]::new()
         $global:ClaudeBoxRequests = [Collections.Generic.List[object]]::new()
         $global:ClaudeBoxIssued = 0
         $global:ClaudeBoxFailClaudeToken = $false
         $global:ClaudeBoxFailWsl = $false
         $global:ClaudeBoxFailClone = $false
+        $global:ClaudeBoxFailRevoke = $false
 
         # Programs looked up with Get-Command would otherwise be the real ones
         Mock -ModuleName Emily.PowerShell.Claude Get-Command { { Invoke-FakeGh $args } } -ParameterFilter { "$Name" -in 'gh', 'gh.exe' }
@@ -103,11 +107,21 @@ Describe 'claude-box' -Tag Unit {
                 $global:ClaudeBoxIssued++
                 [pscustomobject]@{ token = 'ghs_test' }
             }
+            # The real cmdlet writes an error that the caller's error action decides about. The mock
+            # runs in the test's scope and can't see claude-box's $ErrorActionPreference = 'Stop', so
+            # it throws unless the call itself asked to carry on.
+            elseif ("$Method" -eq 'Delete' -and $global:ClaudeBoxFailRevoke) {
+                $message = 'Response status code does not indicate success: 503 (Service Unavailable).'
+                $action = $PSBoundParameters['ErrorAction']
+                if ($action -and "$action" -ne 'Stop') { Write-Error $message -ErrorAction $action }
+                else { throw $message }
+            }
         }
         Mock -ModuleName Emily.PowerShell.Claude Invoke-WebRequest { throw 'tests must not reach the network' }
     }
 
     AfterEach {
+        $PSDefaultParameterValues.Remove('claude-box:InformationAction')
         Restore-Environment $savedEnv
     }
 
@@ -229,6 +243,19 @@ Describe 'claude-box' -Tag Unit {
             Test-Path Env:CLAUDE_CODE_OAUTH_TOKEN | Should -BeFalse
             $env:WSLENV | Should -Be 'EXISTING/p'
             Test-Revoked | Should -BeTrue
+        }
+
+        # The token expires within an hour anyway, so a failed revoke is worth a warning, not an error
+        It 'warns, without an error, when the token cannot be revoked' {
+            $global:ClaudeBoxFailRevoke = $true
+            $output = claude-box -Repo zz-test-repo 2>&1 3>&1
+            @($output | Where-Object { $_ -is [Management.Automation.ErrorRecord] }) | Should -BeNullOrEmpty
+            $warnings = @($output | Where-Object { $_ -is [Management.Automation.WarningRecord] })
+            $warnings | Should -Not -BeNullOrEmpty
+            "$warnings" | Should -Not -BeLike '*ghs_test*'
+            Test-Path Env:GH_TOKEN | Should -BeFalse
+            Test-Path Env:CLAUDE_CODE_OAUTH_TOKEN | Should -BeFalse
+            $env:WSLENV | Should -Be 'EXISTING/p'
         }
     }
 
