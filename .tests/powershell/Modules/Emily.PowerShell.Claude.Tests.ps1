@@ -199,6 +199,17 @@ Describe 'claude-box' -Tag Unit {
             $global:ClaudeBoxRequests | Should -BeNullOrEmpty
         }
 
+        # ValidatePattern ignores case by default, and case-insensitive [A-Za-z] in .NET also
+        # matches these, because they lowercase to ASCII k and i
+        It 'rejects the non-ASCII letter <Name>' -ForEach @(
+            @{ Name = 'U+212A KELVIN SIGN'; Value = "$([char]0x212A)" }
+            @{ Name = 'U+0130 CAPITAL I WITH DOT ABOVE'; Value = "a$([char]0x0130)" }
+        ) {
+            { claude-box -Repo $Value } | Should -Throw
+            $global:ClaudeBoxCalls | Should -BeNullOrEmpty
+            $global:ClaudeBoxRequests | Should -BeNullOrEmpty
+        }
+
         It 'is not part of the sh command text' {
             claude-box -Repo zz-test-repo
             $scripts = foreach ($call in Get-Call wsl) {
