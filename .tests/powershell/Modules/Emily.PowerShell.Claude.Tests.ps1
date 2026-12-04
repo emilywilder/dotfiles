@@ -53,6 +53,13 @@ BeforeAll {
 
     function Get-Call([string]$Program) { $global:ClaudeBoxCalls | Where-Object Program -eq $Program }
 
+    # The App ID and Installation ID aren't secrets, so they may be read from 1Password (faked
+    # as 123 and 456) or written into the module. Either way they must be positive integers.
+    function Assert-AppIdentifier([string]$Field, [string]$Fake, [string]$Actual) {
+        if (Get-Call op | Where-Object { "$($_.Args)" -like "*/$Field" }) { $Actual | Should -Be $Fake }
+        else { $Actual | Should -Match '^[1-9][0-9]*\z' }
+    }
+
     function Test-Revoked {
         [bool](@($global:ClaudeBoxRequests | Where-Object { $_.Method -eq 'Delete' -and $_.Uri -like '*/installation/token' }) +
             @(Get-Call gh | Where-Object { "$($_.Args)" -like 'token revoke*' }))
@@ -145,8 +152,9 @@ Describe 'claude-box' -Tag Unit {
     Context 'the GitHub token (S2)' {
         It 'is limited to this repo and to named permissions' {
             claude-box -Repo zz-test-repo
-            $request = $global:ClaudeBoxRequests | Where-Object { $_.Method -eq 'Post' -and $_.Uri -like '*/app/installations/456/access_tokens' }
+            $request = $global:ClaudeBoxRequests | Where-Object { $_.Method -eq 'Post' -and $_.Uri -like '*/app/installations/*/access_tokens' }
             $request | Should -Not -BeNullOrEmpty -Because 'the token should be requested from GitHub with a scope'
+            Assert-AppIdentifier 'Installation ID' 456 ($request.Uri -replace '^.*/app/installations/([^/]*)/access_tokens$', '$1')
             $body = $request.Body | ConvertFrom-Json
             @($body.repositories) | Should -Be @('zz-test-repo')
             @($body.permissions.PSObject.Properties) | Should -Not -BeNullOrEmpty
@@ -161,8 +169,8 @@ Describe 'claude-box' -Tag Unit {
             $global:ClaudeBoxRsa.VerifyData([Text.Encoding]::UTF8.GetBytes("$head.$payload"),
                 [Buffers.Text.Base64Url]::DecodeFromChars($signature),
                 'SHA256', [Security.Cryptography.RSASignaturePadding]::Pkcs1) | Should -BeTrue
-            ([Text.Encoding]::UTF8.GetString([Buffers.Text.Base64Url]::DecodeFromChars($payload)) |
-                ConvertFrom-Json).iss | Should -Be 123
+            $iss = ([Text.Encoding]::UTF8.GetString([Buffers.Text.Base64Url]::DecodeFromChars($payload)) | ConvertFrom-Json).iss
+            Assert-AppIdentifier 'App ID' 123 $iss
         }
     }
 
