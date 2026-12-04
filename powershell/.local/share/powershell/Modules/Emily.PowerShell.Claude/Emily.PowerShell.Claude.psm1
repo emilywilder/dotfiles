@@ -92,6 +92,9 @@ function claude-box {
         $dir = "/home/claude/code/$Repo"
         # pass dir and Repo as arguments to sh instead of being interpreted as shell code
         wsl -d claude-box --exec sh -c 'test -d "$1" || gh repo clone "emilywilder/$2" "$1"' sh $dir $Repo
+        if ($LASTEXITCODE) {
+            throw "couldn't clone emilywilder/$Repo (wsl exited with $LASTEXITCODE)"
+        }
         wsl -d claude-box --cd $dir -- claude @Rest
     } finally {
         foreach ($k in $saved.Keys) {
