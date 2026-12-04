@@ -1,5 +1,25 @@
 # Emily.PowerShell.Claude Module
 
+# Signs the app's JWT in-process, so the private key never appears in another program's arguments,
+# and asks for a token limited to the given repos and permissions.
+# JWT parts are base64url without padding (RFC 7515); Base64Url needs .NET 9, i.e. PowerShell 7.5+.
+# [AI:Claude]
+function New-GitHubAppToken([string]$Pem, [long]$AppId, [string]$InstallationId, [string[]]$Repositories, [hashtable]$Permissions) {
+    $utf8 = [Text.Encoding]::UTF8
+    $now = [DateTimeOffset]::UtcNow.ToUnixTimeSeconds()
+    $head = [Buffers.Text.Base64Url]::EncodeToString($utf8.GetBytes('{"alg":"RS256","typ":"JWT"}'))
+    $body = [Buffers.Text.Base64Url]::EncodeToString($utf8.GetBytes((@{ iat = $now - 60; exp = $now + 540; iss = $AppId } | ConvertTo-Json -Compress)))
+    $rsa = [Security.Cryptography.RSA]::Create()
+    try {
+        $rsa.ImportFromPem($Pem)
+        $sig = $rsa.SignData($utf8.GetBytes("$head.$body"), 'SHA256', [Security.Cryptography.RSASignaturePadding]::Pkcs1)
+    } finally { $rsa.Dispose() }
+    (Invoke-RestMethod -Method Post -Uri "https://api.github.com/app/installations/$InstallationId/access_tokens" `
+        -Headers @{ Authorization = "Bearer $head.$body.$([Buffers.Text.Base64Url]::EncodeToString($sig))"; Accept = 'application/vnd.github+json' } `
+        -ContentType application/json `
+        -Body (@{ repositories = $Repositories; permissions = $Permissions } | ConvertTo-Json -Compress)).token
+}
+
 function claude-box {
     [CmdletBinding()]
     # - [A-Za-z0-9] first means the name can't start with - (read as an option) or . (so not . or ..)
@@ -33,8 +53,8 @@ function claude-box {
         $appID = & $op read "op://Private/GitHub App - Claude/App ID"
         $insID = & $op read "op://Private/GitHub App - Claude/Installation ID"
         # generate an installation access token for using my claude github app (GH_TOKEN)
-        $tok = (& $ghExe token generate --base64-key $b64 `
-                    --app-id $appID --installation-id $insID | ConvertFrom-Json).token
+        $tok = New-GitHubAppToken -Pem $pem -AppId $appID -InstallationId $insID `
+            -Repositories $Repo -Permissions @{ contents = 'write' ; pull_requests = 'write' }
         Remove-Variable pem, b64, appID, insID
         # get a custom OAUTH token for claude to use inside the WSL isntance
         $claudeTok = & $op read "op://AI Agents/Claude Code - claude-box/token"
@@ -57,7 +77,8 @@ function claude-box {
             [Environment]::SetEnvironmentVariable($k, $saved[$k] ?? [NullString]::Value)
         }
         if ($tok) {
-            & $ghExe token revoke --token $tok | Out-Null
+            Invoke-RestMethod -Method Delete -Uri https://api.github.com/installation/token `
+                -Headers @{ Authorization = "Bearer $tok" } -ErrorAction Continue
         }
     }
 }

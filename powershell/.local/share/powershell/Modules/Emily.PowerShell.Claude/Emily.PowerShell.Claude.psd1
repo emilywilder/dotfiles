@@ -4,7 +4,7 @@
     GUID              = '1e602e6d-c32a-4fcb-a46e-787c5aca7b13'
     Author            = 'emily'
     Description       = "Emily's Claude functions"
-    PowerShellVersion = '7.0'
+    PowerShellVersion = '7.5'
 
     FunctionsToExport = @('claude-box')
     AliasesToExport   = @()
