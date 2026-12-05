@@ -58,11 +58,96 @@ function New-GitHubAppToken(
     ).token
 }
 
+# Revokes an installation token made by New-GitHubAppToken. The token authorises its own revoke.
+function Revoke-GitHubAppToken([string]$Token) {
+    Invoke-RestMethod -Method Delete -Uri https://api.github.com/installation/token `
+        -Headers @{ Authorization = "Bearer $Token" }
+}
+
 # Status lines for claude-box. Write-Host goes to the information stream, so 6>$null silences
 # them, and $PSStyle honours NO_COLOR. Never pass a token or anything from op to this.
 # [AI:Claude]
 function Write-BoxStatus([string]$Message) {
     Write-Host "$($PSStyle.Foreground.BrightBlack)claude-box:$($PSStyle.Reset) $Message"
+}
+
+# Throws claude-box's usage error unless $Name is a safe repo name:
+# - [A-Za-z0-9] first means it can't start with - (read as an option) or . (so not . or ..)
+# - \z, not $: in .NET, $ also matches before a final newline
+# - -cnotmatch is case-sensitive. Ignoring case, [A-Za-z] also matches K (U+212A) and
+#   İ (U+0130)
+function Assert-BoxRepoName([string]$Name) {
+    if ($Name -cnotmatch '^[A-Za-z0-9][A-Za-z0-9._-]*\z') {
+        throw ("usage: claude-box <repo> [claude's options] ('$Name' isn't a repo name). " +
+            'See claude-box --help')
+    }
+}
+
+# The environment variables claude-box changes, saved so Restore-BoxEnvironment can put them
+# back exactly, unset ones included.
+function Save-BoxEnvironment {
+    $saved = @{}
+    foreach ($name in 'GH_TOKEN', 'CLAUDE_CODE_OAUTH_TOKEN', 'WSLENV') {
+        $saved[$name] = [Environment]::GetEnvironmentVariable($name)
+    }
+    $saved
+}
+
+function Restore-BoxEnvironment([hashtable]$Saved) {
+    foreach ($name in $Saved.Keys) {
+        [Environment]::SetEnvironmentVariable($name, $Saved[$name] ?? [NullString]::Value)
+    }
+}
+
+# Hands the tokens to the box. WSLENV passes variables from Windows to WSL directly, with no
+# process in between, and lists only these two, so nothing else from Windows reaches the box.
+function Set-BoxEnvironment([string]$GitHubToken, [string]$ClaudeToken) {
+    $env:GH_TOKEN = $GitHubToken
+    $env:CLAUDE_CODE_OAUTH_TOKEN = $ClaudeToken
+    $env:WSLENV = 'GH_TOKEN/u:CLAUDE_CODE_OAUTH_TOKEN/u'
+}
+
+# A GitHub token for this one repo, signed with the app key from 1Password. $Op is the op
+# that Get-TrustedOp returned.
+function New-BoxGitHubToken($Op, [string]$Repo) {
+    $cfg = $script:BoxConfig
+    New-GitHubAppToken `
+        -Pem ((& $Op document get $cfg.AppKey.Document --vault $cfg.AppKey.Vault) -join "`n") `
+        -AppId $cfg.AppId `
+        -InstallationId $cfg.InstallationId `
+        -Repositories $Repo `
+        -Permissions $cfg.Permissions
+}
+
+# The Claude Code OAuth token that claude uses inside the box
+function Read-BoxClaudeToken($Op) {
+    & $Op read $script:BoxConfig.ClaudeToken
+}
+
+# Clones $FullName (owner/repo) into $Dir in the box, unless it's already there.
+# - --exec runs sh directly. With --, wsl joins the arguments into one line for the default
+#   shell, which would expand $1 and $2 itself.
+# - $Dir and $FullName go to sh as $1 and $2, so they're never read as shell code.
+# - The script reports an existing clone; gh reports a new one itself.
+# - A here-string takes the file's line endings, and sh fails on CRLF, so any `r is stripped.
+function Initialize-BoxClone([string]$Dir, [string]$FullName) {
+    $clone = @'
+if test -d "$1"; then
+    echo "claude-box: using the existing clone at $1"
+else
+    gh repo clone "$2" "$1"
+fi
+'@.Replace("`r", '')
+    wsl -d $script:BoxConfig.Distro --exec sh -c $clone sh $Dir $FullName
+    if ($LASTEXITCODE) {
+        throw "couldn't clone $FullName (wsl exited with $LASTEXITCODE)"
+    }
+}
+
+# Starts claude in $Dir. This stays on --, not --exec, in case claude needs the login shell;
+# the cost is that the shell re-parses $Arguments, which are your own typed options.
+function Start-BoxClaude([string]$Dir, [string[]]$Arguments) {
+    wsl -d $script:BoxConfig.Distro --cd $Dir -- claude @Arguments
 }
 
 <#
@@ -130,82 +215,44 @@ function claude-box {
         return
     }
 
-    # Checked before anything runs:
-    # - [A-Za-z0-9] first means the name can't start with - (read as an option) or . (so not . or ..)
-    # - \z, not $: in .NET, $ also matches before a final newline
-    # - -cnotmatch is case-sensitive. Ignoring case, [A-Za-z] also matches K (U+212A) and İ (U+0130)
+    # checked before anything runs
     $Repo = "$($args[0])"
-    if ($Repo -cnotmatch '^[A-Za-z0-9][A-Za-z0-9._-]*\z') {
-        throw ("usage: claude-box <repo> [claude's options] ('$Repo' isn't a repo name). " +
-            'See claude-box --help')
-    }
+    Assert-BoxRepoName $Repo
     $Rest = @($args | Select-Object -Skip 1)
 
     $op = Get-TrustedOp
-
-    # save the current env variables we remove so we can restore them once we are done
-    $saved = @{}
-    foreach ($k in 'GH_TOKEN', 'CLAUDE_CODE_OAUTH_TOKEN', 'WSLENV') {
-        $saved[$k] = [Environment]::GetEnvironmentVariable($k)
-    }
-
     $cfg = $script:BoxConfig
     $fullName = "$($cfg.Owner)/$Repo"
+    $dir = "$($cfg.CodeDir)/$Repo"
 
-    $tok = $null
+    # The try starts before any secret exists, so finally always cleans up: the environment
+    # goes back as it was and the GitHub token, once created, is revoked.
+    $saved = Save-BoxEnvironment
+    $ghToken = $null
     try {
-        # generate an installation access token for using my claude github app (GH_TOKEN)
         Write-BoxStatus "creating a GitHub token for $fullName (key from 1Password)"
-        $tok = New-GitHubAppToken `
-            -Pem ((& $op document get $cfg.AppKey.Document --vault $cfg.AppKey.Vault) -join "`n") `
-            -AppId $cfg.AppId `
-            -InstallationId $cfg.InstallationId `
-            -Repositories $Repo `
-            -Permissions $cfg.Permissions
-        # get a custom OAUTH token for claude to use inside the WSL instance
+        $ghToken = New-BoxGitHubToken $op $Repo
         Write-BoxStatus 'reading the Claude Code token from 1Password'
-        $claudeTok = & $op read $cfg.ClaudeToken
-        # check that we have both tokens
-        if (-not $tok -or -not $claudeTok) {
+        $claudeToken = Read-BoxClaudeToken $op
+        if (-not $ghToken -or -not $claudeToken) {
             throw 'failed to read credentials'
         }
-        # set them to the supported env variables
-        $env:GH_TOKEN = $tok
-        $env:CLAUDE_CODE_OAUTH_TOKEN = $claudeTok
-        # pass these env variables directly from windows to the WSL instance with no middle process
-        $env:WSLENV = "GH_TOKEN/u:CLAUDE_CODE_OAUTH_TOKEN/u"
+        Set-BoxEnvironment $ghToken $claudeToken
 
-        $dir = "$($cfg.CodeDir)/$Repo"
-        # pass dir and the repo as arguments to sh instead of being interpreted as shell code
-        # the sh script reports an existing clone; gh reports a new one itself
-        # a here-string takes the file's line endings, and sh fails on CRLF, so strip any `r
-        $clone = @'
-if test -d "$1"; then
-    echo "claude-box: using the existing clone at $1"
-else
-    gh repo clone "$2" "$1"
-fi
-'@.Replace("`r", '')
-        wsl -d $cfg.Distro --exec sh -c $clone sh $dir $fullName
-        if ($LASTEXITCODE) {
-            throw "couldn't clone $fullName (wsl exited with $LASTEXITCODE)"
-        }
+        Initialize-BoxClone $dir $fullName
         Write-BoxStatus "starting Claude in $dir"
-        wsl -d $cfg.Distro --cd $dir -- claude @Rest
+        Start-BoxClaude $dir $Rest
     } finally {
-        foreach ($k in $saved.Keys) {
-            [Environment]::SetEnvironmentVariable($k, $saved[$k] ?? [NullString]::Value)
-        }
-        if ($tok) {
+        Restore-BoxEnvironment $saved
+        if ($ghToken) {
             Write-BoxStatus 'revoking the GitHub token'
-            # the token expires within an hour anyway, so a failed revoke is a warning, not an error
+            # it expires within an hour anyway, so a failed revoke is a warning, not an error
             try {
-                Invoke-RestMethod -Method Delete -Uri https://api.github.com/installation/token `
-                    -Headers @{ Authorization = "Bearer $tok" }
+                Revoke-GitHubAppToken $ghToken
                 Write-BoxStatus 'done: tokens removed from the environment and revoked'
             } catch {
-                Write-Warning ("claude-box: couldn't revoke the GitHub token (it expires within an hour): " +
-                    $_.Exception.Message)
+                Write-Warning ("claude-box: couldn't revoke the GitHub token " +
+                    "(it expires within an hour): $($_.Exception.Message)")
             }
         }
     }
