@@ -4,3 +4,7 @@
 /zsh/.local/state/*
 # installation specific link
 /git/.config/git/local.config
+# per-machine: flake.nix resolves nixpkgs from each machine's registry
+/flake.lock
+# direnv cache (use flake)
+/.direnv/
