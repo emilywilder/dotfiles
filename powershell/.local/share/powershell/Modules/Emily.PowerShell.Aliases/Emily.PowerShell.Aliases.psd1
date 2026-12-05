@@ -10,7 +10,7 @@
         'ls', 'l', 'lsd', 'lss', 'lst'
         'diff'
     )
-    AliasesToExport   = @('l', 'find', 'vi')
+    AliasesToExport   = @('l', 'find', 'vi', 'claude-box')
     CmdletsToExport   = @()
     VariablesToExport = @()
 

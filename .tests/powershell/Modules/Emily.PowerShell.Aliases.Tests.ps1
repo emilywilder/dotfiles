@@ -53,6 +53,10 @@ Describe 'Emily.PowerShell.Aliases with eza and diff installed' -Tag Unit {
         (Get-Alias vi).Definition | Should -Be 'nvim'
     }
 
+    It 'points claude-box at Start-ClaudeBox' {
+        (Get-Alias claude-box).Definition | Should -Be 'Start-ClaudeBox'
+    }
+
     It 'makes ls a function again after Remove-Module and Import-Module (N2)' {
         Remove-Module Emily.PowerShell.Aliases
         Get-CommandType ls | Should -Not -Be 'Function'

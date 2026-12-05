@@ -6,7 +6,7 @@
     Description       = "Emily's Claude functions"
     PowerShellVersion = '7.5'
 
-    FunctionsToExport = @('claude-box')
+    FunctionsToExport = @('Start-ClaudeBox')
     AliasesToExport   = @()
     CmdletsToExport   = @()
     VariablesToExport = @()

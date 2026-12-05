@@ -1,6 +1,6 @@
 # Emily.PowerShell.Claude Module
 
-# What claude-box works with. None of these are secrets: the App ID and Installation ID are no
+# What Start-ClaudeBox works with. None of these are secrets: the App ID and Installation ID are no
 # use without the app's private key, which stays in 1Password. Module-private: only functions
 # are exported.
 # [AI:Claude]
@@ -64,26 +64,27 @@ function Revoke-GitHubAppToken([string]$Token) {
         -Headers @{ Authorization = "Bearer $Token" }
 }
 
-# Status lines for claude-box. Write-Host goes to the information stream, so 6>$null silences
-# them, and $PSStyle honours NO_COLOR. Never pass a token or anything from op to this.
+# Status lines for Start-ClaudeBox, prefixed with the box's name. Write-Host goes to the
+# information stream, so 6>$null silences them, and $PSStyle honours NO_COLOR. Never pass a
+# token or anything from op to this.
 # [AI:Claude]
 function Write-BoxStatus([string]$Message) {
     Write-Host "$($PSStyle.Foreground.BrightBlack)claude-box:$($PSStyle.Reset) $Message"
 }
 
-# Throws claude-box's usage error unless $Name is a safe repo name:
+# Throws Start-ClaudeBox's usage error unless $Name is a safe repo name:
 # - [A-Za-z0-9] first means it can't start with - (read as an option) or . (so not . or ..)
 # - \z, not $: in .NET, $ also matches before a final newline
 # - -cnotmatch is case-sensitive. Ignoring case, [A-Za-z] also matches K (U+212A) and
 #   İ (U+0130)
 function Assert-BoxRepoName([string]$Name) {
     if ($Name -cnotmatch '^[A-Za-z0-9][A-Za-z0-9._-]*\z') {
-        throw ("usage: claude-box <repo> [claude's options] ('$Name' isn't a repo name). " +
-            'See claude-box --help')
+        throw ("usage: Start-ClaudeBox <repo> [claude's options] ('$Name' isn't a repo name). " +
+            'See Start-ClaudeBox --help')
     }
 }
 
-# The environment variables claude-box changes, saved so Restore-BoxEnvironment can put them
+# The environment variables Start-ClaudeBox changes, saved so Restore-BoxEnvironment can put them
 # back exactly, unset ones included.
 function Save-BoxEnvironment {
     $saved = @{}
@@ -144,9 +145,9 @@ fi
     }
 }
 
-# Starts claude in $Dir. This stays on --, not --exec, in case claude needs the login shell;
+# Runs claude in $Dir. This stays on --, not --exec, in case claude needs the login shell;
 # the cost is that the shell re-parses $Arguments, which are your own typed options.
-function Start-BoxClaude([string]$Dir, [string[]]$Arguments) {
+function Invoke-BoxClaude([string]$Dir, [string[]]$Arguments) {
     wsl -d $script:BoxConfig.Distro --cd $Dir -- claude @Arguments
 }
 
@@ -155,14 +156,16 @@ function Start-BoxClaude([string]$Dir, [string[]]$Arguments) {
     Starts Claude Code in the claude-box WSL distro, in a clone of emilywilder/<repo>.
 
 .DESCRIPTION
-    claude-box <repo> [claude's options]
-    claude-box --help
+    Start-ClaudeBox <repo> [claude's options]
+    Start-ClaudeBox --help
+
+    claude-box is an alias for Start-ClaudeBox (from Emily.PowerShell.Aliases).
 
     The first argument is the repository name: letters, digits, '.', '_' and '-', starting
     with a letter or digit. Everything after it is passed to claude unchanged, short options
     such as -p and -r included.
 
-    claude-box:
+    Start-ClaudeBox:
     1. Creates a GitHub token for emilywilder/<repo> only, allowed to write contents and pull
        requests. It's signed with the GitHub App key from 1Password.
     2. Reads the Claude Code token from 1Password.
@@ -174,44 +177,44 @@ function Start-BoxClaude([string]$Dir, [string[]]$Arguments) {
     Status lines go to the information stream; add 6>$null to hide them.
 
 .EXAMPLE
-    claude-box dotfiles
+    Start-ClaudeBox dotfiles
 
     Starts a new Claude session in emilywilder/dotfiles.
 
 .EXAMPLE
     claude-box dotfiles --resume
 
-    Picks a conversation to resume.
+    The same through the alias, picking a conversation to resume.
 
 .EXAMPLE
-    claude-box dotfiles -p "list the open TODOs"
+    Start-ClaudeBox dotfiles -p "list the open TODOs"
 
     Asks one question, prints the answer and exits.
 
 .EXAMPLE
-    claude-box dotfiles -c 6>$null
+    Start-ClaudeBox dotfiles -c 6>$null
 
-    Continues the last conversation without claude-box's status lines.
+    Continues the last conversation without the status lines.
 
 .EXAMPLE
-    claude-box --help
+    Start-ClaudeBox --help
 
-    Shows this help. After a repo name, --help goes to claude: claude-box dotfiles --help
+    Shows this help. After a repo name, --help goes to claude: Start-ClaudeBox dotfiles --help
     shows claude's own help.
 
 .NOTES
     Needs PowerShell 7.5 or later, the 1Password CLI (found by Get-TrustedOp), and the
     claude-box WSL distro with gh, git and claude installed.
 #>
-function claude-box {
+function Start-ClaudeBox {
     # A simple function, so everything after the repo name reaches claude as typed. An advanced
     # function would take -d and -v as -Debug and -Verbose, and find -p, -r and -w ambiguous.
-    # PowerShell drops a --, so claude-box <repo> -- -p still works.
+    # PowerShell drops a --, so Start-ClaudeBox <repo> -- -p still works.
     $ErrorActionPreference = 'Stop'
 
     # only in place of the repo name; after it, --help is claude's
     if ($args.Count -and $args[0] -ceq '--help') {
-        Get-Help claude-box
+        Get-Help Start-ClaudeBox
         return
     }
 
@@ -241,7 +244,7 @@ function claude-box {
 
         Initialize-BoxClone $dir $fullName
         Write-BoxStatus "starting Claude in $dir"
-        Start-BoxClaude $dir $Rest
+        Invoke-BoxClaude $dir $Rest
     } finally {
         Restore-BoxEnvironment $saved
         if ($ghToken) {
@@ -258,4 +261,4 @@ function claude-box {
     }
 }
 
-Export-ModuleMember -Function claude-box
+Export-ModuleMember -Function Start-ClaudeBox

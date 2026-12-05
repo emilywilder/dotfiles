@@ -48,7 +48,7 @@ Set-PSReadLineOption -HistorySaveStyle SaveIncrementally
 Import-Module Emily.PowerShell.Aliases
 Import-Module Emily.PowerShell.Functions
 Import-Module Emily.PowerShell.GitHub
-Import-Module Emily.PowerShell.Claude -DisableNameChecking
+Import-Module Emily.PowerShell.Claude
 # :: Module cleanup
 (Get-Module Emily.PowerShell.Aliases).OnRemove = {
     if ($IsWindows) {

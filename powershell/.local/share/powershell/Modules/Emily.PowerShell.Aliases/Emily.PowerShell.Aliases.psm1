@@ -68,4 +68,7 @@ if ($DiffCmd) {
     function diff { & $DiffCmd.Source -u --color @args }
 }
 
+# the short name for Start-ClaudeBox (Emily.PowerShell.Claude), as in zsh
+Set-Alias -Name claude-box -Value Start-ClaudeBox
+
 Export-ModuleMember -Function * -Alias *
