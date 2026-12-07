@@ -176,7 +176,6 @@ secrets_filter = true
 ## If set to false, both enter and tab will place the command in the prompt for editing.
 ## This applies for new installs. Old installs will keep the old behaviour unless configured otherwise.
 enter_accept = true
-bind_up_arrow = false
 
 ## Defaults to false. If enabled, when triggered after &&, || or |, Atuin will complete commands to chain rather than replace the current line.
 # command_chaining = false
@@ -405,3 +404,5 @@ bind_up_arrow = false
 ## Not available on all platforms (e.g. Windows).
 # syntax_highlight = true
 
+# Don't invoke atuin search on up arrow
+bind_up_arrow = false
