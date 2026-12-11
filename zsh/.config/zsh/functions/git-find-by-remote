@@ -1,0 +1,107 @@
+#!/usr/bin/env zsh
+
+# Find git repositories among the immediate child directories of a directory
+# (hidden ones included) by matching their remote URLs against an extended
+# regular expression (grep -E).
+#
+#   git-find-by-remote 'github\.com:my-org/' [directory]
+#   git-find-by-remote -u 'github\.com:my-org/'    # show the matching URL
+#   git-find-by-remote -v 'github\.com:my-org/'    # repos with no matching URL
+#
+# Authors:
+#   2026  GitHub Copilot, prompted by Emily Lockhart
+#         Original version: match child repositories' remote URLs against a
+#         regex.
+#   2026  Claude Opus 5.5 (Anthropic), prompted by Emily Lockhart
+#         Option parsing and help; -v/--invert-match; -u/--show-url with match
+#         highlighting; -r/-R for repositories without remotes.
+
+emulate -L zsh
+
+local usage="Usage: ${0:t} [-v|--invert-match] [-u|--show-url] [-r|-R] <remote-url-regex> [directory]
+
+  -v, --invert-match  list repositories where no remote URL matches
+  -u, --show-url      also print the remote URL, with the match highlighted
+                      (with -v, print every remote URL of the repository)
+  -r, --remoteless    count repositories with no remotes as not matching, so
+                      -v lists them (default)
+  -R, --no-remoteless leave repositories with no remotes out of the results
+  -h, --help          show this help"
+
+local -a o_invert o_url o_help o_remoteless
+zparseopts -D -E -F -- \
+  v=o_invert -invert-match=o_invert \
+  u=o_url -show-url=o_url \
+  r=o_remoteless -remoteless=o_remoteless \
+  R=o_remoteless -no-remoteless=o_remoteless \
+  h=o_help -help=o_help 2>/dev/null || {
+  print -u2 -r -- "$usage"
+  return 2
+}
+
+if (( $#o_help )); then
+  print -r -- "$usage"
+  return 0
+fi
+
+# Drop a leading "--" left behind to separate options from the pattern.
+[[ $1 == -- ]] && shift
+
+if (( $# < 1 || $# > 2 )); then
+  print -u2 -r -- "$usage"
+  return 2
+fi
+
+# The last of -r/-R wins; repositories without remotes are included by default.
+local remoteless=1
+[[ ${o_remoteless[-1]-} == (-R|--no-remoteless) ]] && remoteless=0
+
+local pattern=$1
+local root=${2:-.}
+
+if [[ ! -d $root ]]; then
+  print -u2 "Not a directory: $root"
+  return 2
+fi
+
+grep -E -q -- "$pattern" </dev/null 2>/dev/null
+if (( $? == 2 )); then
+  print -u2 "Invalid regular expression: $pattern"
+  return 2
+fi
+
+# Highlight matches only when writing to a terminal, and respect NO_COLOR.
+local color=never
+[[ -t 1 && -z ${NO_COLOR-} ]] && color=always
+
+local repo prefix remote match
+local -a urls
+for repo in "$root"/*(N/) "$root"/.[!.]*(N/) "$root"/..?*(N/); do
+  # Skip directories that are inside another repository, not repositories themselves.
+  prefix=$(git -C "$repo" rev-parse --show-prefix 2>/dev/null) || continue
+  [[ -z $prefix ]] || continue
+
+  urls=()
+  for remote in ${(f)"$(git -C "$repo" remote 2>/dev/null)"}; do
+    urls+=(${(f)"$(git -C "$repo" remote get-url --all "$remote" 2>/dev/null)"})
+  done
+  urls=(${(u)urls})
+  (( $#urls || remoteless )) || continue
+
+  if (( $#o_invert )); then
+    (( $#urls )) && print -rl -- $urls | grep -E -q -- "$pattern" && continue
+    if (( $#o_url && $#urls )); then
+      print -rl -- "${urls[@]/#/$repo: }"
+    else
+      print -r -- "$repo"
+    fi
+  else
+    (( $#urls )) || continue
+    match=$(print -rl -- $urls | grep -E -m 1 --color=$color -- "$pattern") || continue
+    if (( $#o_url )); then
+      print -r -- "$repo: $match"
+    else
+      print -r -- "$repo"
+    fi
+  fi
+done
