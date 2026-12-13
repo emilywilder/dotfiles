@@ -22,9 +22,8 @@ if ($IsWindows) {
         $stubDir = Join-Path ([Environment]::GetFolderPath('MyDocuments')) PowerShell
         foreach ($name in 'profile.ps1', 'Microsoft.PowerShell_profile.ps1') {
             $stub = Join-Path $stubDir $name
-            $problem = Get-ProfileStubProblem $stub
-            if ($problem) {
-                Write-Warning "$stub $problem; re-apply winfiles (dsc/modules/home/powershell.dsc.yaml) to restore it"
+            if (Test-ProfileStubAltered $stub) {
+                Write-Warning "$stub has been altered"
             }
         }
     }

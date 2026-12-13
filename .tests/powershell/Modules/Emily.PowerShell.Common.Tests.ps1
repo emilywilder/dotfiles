@@ -80,42 +80,35 @@ if (Test-Path "$HOME/.config/powershell/profile.ps1") { . "$HOME/.config/powersh
         }
     }
 
-    It 'accepts the <_> stub as winfiles writes it' -ForEach 'CurrentUserCurrentHost', 'CurrentUserAllHosts' {
+    It 'is false for the <_> stub as winfiles writes it' -ForEach 'CurrentUserCurrentHost', 'CurrentUserAllHosts' {
         $content = ($_ -eq 'CurrentUserCurrentHost') ? $currentHostStub : $allHostsStub
-        Get-ProfileStubProblem (New-Stub $content) | Should -BeNullOrEmpty
+        Test-ProfileStubAltered (New-Stub $content) | Should -BeFalse
     }
 
     It 'ignores blank lines, including ones left at the end' {
-        Get-ProfileStubProblem (New-Stub "`r`n$allHostsStub`r`n`r`n   `r`n") | Should -BeNullOrEmpty
+        Test-ProfileStubAltered (New-Stub "`r`n$allHostsStub`r`n`r`n   `r`n") | Should -BeFalse
     }
 
-    It 'returns nothing for a missing file' {
-        Get-ProfileStubProblem (Join-Path $TestDrive missing.ps1) | Should -BeNullOrEmpty
+    It 'is false for a missing file' {
+        Test-ProfileStubAltered (Join-Path $TestDrive missing.ps1) | Should -BeFalse
     }
 
-    It 'reports a line an installer appended to the <_> stub' -ForEach 'CurrentUserCurrentHost', 'CurrentUserAllHosts' {
+    It 'is true when an installer appended a line to the <_> stub' -ForEach 'CurrentUserCurrentHost', 'CurrentUserAllHosts' {
         $content = ($_ -eq 'CurrentUserCurrentHost') ? $currentHostStub : $allHostsStub
-        Get-ProfileStubProblem (New-Stub "$content`r`n`r`n$atuinLine`r`n") |
-            Should -Be 'has 1 line(s) added after the line that loads ~/.config/powershell'
+        Test-ProfileStubAltered (New-Stub "$content`r`n`r`n$atuinLine`r`n") | Should -BeTrue
     }
 
-    It 'counts every appended line' {
-        Get-ProfileStubProblem (New-Stub "$allHostsStub`n$atuinLine`n`$env:FOO = 1`n") |
-            Should -Be 'has 2 line(s) added after the line that loads ~/.config/powershell'
+    It 'is true for a stub without its winfiles header' {
+        Test-ProfileStubAltered (New-Stub "$atuinLine`n$allHostsStub") | Should -BeTrue
     }
 
-    It 'reports a stub without its winfiles header' {
-        Get-ProfileStubProblem (New-Stub "$atuinLine`n$allHostsStub") |
-            Should -Be 'does not start with its "# Managed by winfiles" header'
+    It 'is true for an empty file' {
+        Test-ProfileStubAltered (New-Stub '') | Should -BeTrue
     }
 
-    It 'reports an empty file' {
-        Get-ProfileStubProblem (New-Stub '') | Should -Be 'does not start with its "# Managed by winfiles" header'
-    }
-
-    It 'reports a stub that no longer loads the real profile' {
+    It 'is true for a stub that no longer loads the real profile' {
         $content = ($allHostsStub -split '\r?\n' | Where-Object { $_ -notlike 'if (Test-Path*' }) -join "`n"
-        Get-ProfileStubProblem (New-Stub $content) | Should -Be 'no longer loads ~/.config/powershell'
+        Test-ProfileStubAltered (New-Stub $content) | Should -BeTrue
     }
 }
 
