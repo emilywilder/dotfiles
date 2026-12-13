@@ -48,6 +48,77 @@ Describe 'Test-InteractiveShell' -Tag Unit {
     }
 }
 
+Describe 'Get-ProfileStubProblem' -Tag Unit {
+    BeforeAll {
+        # The stubs as winfiles writes them (dsc/modules/home/powershell.dsc.yaml)
+        $currentHostStub = @'
+# Managed by winfiles (dsc/modules/home/powershell.dsc.yaml): redirect $PROFILE to
+# ~/.config/powershell
+$PROFILE = & {
+    $profileDir = Join-Path $HOME '.config/powershell'
+    $currentUserCurrentHost = Join-Path $profileDir 'Microsoft.PowerShell_profile.ps1'
+    $currentUserCurrentHost | Add-Member -PassThru -NotePropertyMembers ([ordered]@{
+        AllUsersAllHosts       = $PROFILE.AllUsersAllHosts
+        AllUsersCurrentHost    = $PROFILE.AllUsersCurrentHost
+        CurrentUserAllHosts    = Join-Path $profileDir 'profile.ps1'
+        CurrentUserCurrentHost = $currentUserCurrentHost
+    })
+}
+if (Test-Path $PROFILE) { . $PROFILE }
+'@
+        $allHostsStub = @'
+# Managed by winfiles (dsc/modules/home/powershell.dsc.yaml): redirect $PROFILE.CurrentUserAllHosts
+# to ~/.config/powershell
+if (Test-Path "$HOME/.config/powershell/profile.ps1") { . "$HOME/.config/powershell/profile.ps1" }
+'@
+        $atuinLine = 'atuin init powershell | Out-String | Invoke-Expression'
+
+        function New-Stub([string]$Content) {
+            $path = Join-Path $TestDrive "stub-$([guid]::NewGuid()).ps1"
+            Set-Content -LiteralPath $path -Value $Content -NoNewline
+            $path
+        }
+    }
+
+    It 'accepts the <_> stub as winfiles writes it' -ForEach 'CurrentUserCurrentHost', 'CurrentUserAllHosts' {
+        $content = ($_ -eq 'CurrentUserCurrentHost') ? $currentHostStub : $allHostsStub
+        Get-ProfileStubProblem (New-Stub $content) | Should -BeNullOrEmpty
+    }
+
+    It 'ignores blank lines, including ones left at the end' {
+        Get-ProfileStubProblem (New-Stub "`r`n$allHostsStub`r`n`r`n   `r`n") | Should -BeNullOrEmpty
+    }
+
+    It 'returns nothing for a missing file' {
+        Get-ProfileStubProblem (Join-Path $TestDrive missing.ps1) | Should -BeNullOrEmpty
+    }
+
+    It 'reports a line an installer appended to the <_> stub' -ForEach 'CurrentUserCurrentHost', 'CurrentUserAllHosts' {
+        $content = ($_ -eq 'CurrentUserCurrentHost') ? $currentHostStub : $allHostsStub
+        Get-ProfileStubProblem (New-Stub "$content`r`n`r`n$atuinLine`r`n") |
+            Should -Be 'has 1 line(s) added after the line that loads ~/.config/powershell'
+    }
+
+    It 'counts every appended line' {
+        Get-ProfileStubProblem (New-Stub "$allHostsStub`n$atuinLine`n`$env:FOO = 1`n") |
+            Should -Be 'has 2 line(s) added after the line that loads ~/.config/powershell'
+    }
+
+    It 'reports a stub without its winfiles header' {
+        Get-ProfileStubProblem (New-Stub "$atuinLine`n$allHostsStub") |
+            Should -Be 'does not start with its "# Managed by winfiles" header'
+    }
+
+    It 'reports an empty file' {
+        Get-ProfileStubProblem (New-Stub '') | Should -Be 'does not start with its "# Managed by winfiles" header'
+    }
+
+    It 'reports a stub that no longer loads the real profile' {
+        $content = ($allHostsStub -split '\r?\n' | Where-Object { $_ -notlike 'if (Test-Path*' }) -join "`n"
+        Get-ProfileStubProblem (New-Stub $content) | Should -Be 'no longer loads ~/.config/powershell'
+    }
+}
+
 Describe 'Get-TrustedOp' -Tag Unit {
     BeforeEach {
         # Forget the cached path between tests

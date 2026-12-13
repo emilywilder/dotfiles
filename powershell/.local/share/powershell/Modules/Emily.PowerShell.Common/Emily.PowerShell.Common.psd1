@@ -9,6 +9,7 @@
     FunctionsToExport = @(
         'Test-InteractiveShell', 'Test-Command'
         'Get-TrustedOp'
+        'Get-ProfileStubProblem'
     )
     AliasesToExport   = @()
     CmdletsToExport   = @()
