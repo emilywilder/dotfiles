@@ -16,7 +16,7 @@ is linked to `~/.config/git/config`.
 | `zsh`       | zsh startup chain, aliases, autoloaded functions, plugins            |
 | `powershell`| PowerShell profile (mirrors the zsh startup chain) and `Emily.PowerShell.*` modules |
 | `git`       | git config, global ignores, signing keys, per-platform overrides     |
-| `vim`, `nvim` | Vim (XDG-relocated, with colour scheme submodules) and Neovim      |
+| `vim`, `nvim` | Vim (XDG-relocated) and Neovim                                     |
 | `kitty`, `ghostty` | Terminal emulators, kitty themes and sessions                |
 | `tmux`      | tmux                                                                 |
 | `atuin`     | Shell history                                                        |
@@ -31,8 +31,6 @@ ignores (`.stow-local-ignore`):
 
 - `justfile`, `stow.just`, `git.just`: install, uninstall and test recipes
 - `flake.nix` / `.envrc`: dev shell with `stow` and `just` (loaded by direnv)
-- `.gitmodules`, `*.sparse-checkout`, `sparse-checkout.sh`: third-party zsh
-  and vim plugins as submodules, some sparsely checked out
 - `.tests/`: Pester tests for PowerShell, ShellSpec tests for zsh
 
 ## Requirements
@@ -56,16 +54,14 @@ just install
 ```
 
 The clone location is up to you; stow links into `$HOME` from wherever the
-repo lives. The submodules use SSH URLs, so cloning them needs an SSH key
-registered with GitHub.
+repo lives.
 
 `just install` will:
 
-1. On first run, initialise the submodules and apply their sparse checkouts.
-2. Link the platform-specific git config (`macos.config`, `wsl.config`, …)
+1. Link the platform-specific git config (`macos.config`, `wsl.config`, …)
    to `git/.config/git/local.config`.
-3. Remove a stale atuin `config.toml` if one would block stow.
-4. Stow every package into `$HOME`.
+2. Remove a stale atuin `config.toml` if one would block stow.
+3. Stow every package into `$HOME`.
 
 `just uninstall` reverses this. Stow recipes accept package names to work on
 a subset:
@@ -93,8 +89,8 @@ GNU Stow isn't available on Windows, so two companion projects fill in:
   using junctions for directories and hard links for files, so it needs no
   administrator rights or Developer Mode.
 
-With winfiles applied, run `just git install` to link the Windows git config
-(it does not handle submodules), then use staux to link the `powershell`
+With winfiles applied, run `just git install` to link the Windows git config,
+then use staux to link the `powershell`
 package into your home folder:
 
 | Repo path                                         | Linked to                             |
