@@ -88,6 +88,16 @@ end, { desc = 'Print the git blame for the current line' })
 -- 'updatetime' and when going to insert mode
 vim.cmd('packadd! nohlsearch')
 
+-- [[ Plugins installed by nix ]]
+local nix_vim_plugins = '/etc/profiles/per-user/' .. vim.env.USER .. '/share/vim-plugins'
+
+for _, plugin in ipairs({ 'vim-transparent' }) do
+  local plugin_dir = nix_vim_plugins .. '/' .. plugin
+  if vim.fn.isdirectory(plugin_dir) == 1 then
+    vim.opt.runtimepath:append(plugin_dir)
+  end
+end
+
 -- TypeScript LSP
 -- Source: https://blog.konst.kiwi/neovim-with-the-typescript-language-server-lsp
 
