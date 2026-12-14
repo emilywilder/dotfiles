@@ -12,6 +12,10 @@ else
     alias lst='l -rt'
 fi
 alias paths='echo ${PATH//:/\\n}'
-alias vi='vim'
+if which nvim >/dev/null; then
+    alias vi='nvim'
+else
+    alias vi='vim'
+fi
 alias diff='diff -u --color'
 alias du-ls='du -sh -- * | sort -h'
