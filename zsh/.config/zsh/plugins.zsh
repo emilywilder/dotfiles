@@ -9,4 +9,7 @@ if (which fzf >/dev/null) && (test -f "$_fzf_plugin") ; then
     zstyle ':fzf-tab:complete:cd:*' fzf-preview 'eza --icons=always --width=1 --color=always $realpath'
 fi
 
-source $ZDOTDIR/plugins/zsh-functional/functional.plugin.zsh
+_zsh_functional_plugin="${NIX_USER_PROFILE_ROOT}/share/zsh-functional/functional.plugin.zsh"
+if test -f "$_zsh_functional_plugin"; then
+    source "$_zsh_functional_plugin"
+fi
