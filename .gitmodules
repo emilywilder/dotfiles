@@ -1,4 +1,0 @@
-[submodule "xoria256"]
-	path = vim/.config/vim/pack/colors/start/xoria256/source
-	url = git@github.com:x1o/xoria256.git
-	branch = master
