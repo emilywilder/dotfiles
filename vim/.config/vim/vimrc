@@ -1,5 +1,6 @@
 :runtime XDG.vim
 :runtime kitty.vim
+:runtime plugins.vim
 
 " Basics {
 set background=dark " we plan to use a dark background
