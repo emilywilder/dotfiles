@@ -43,6 +43,7 @@ source $ZDOTDIR/wsl.zsh
 source $ZDOTDIR/just.zsh
 source $ZDOTDIR/glow.zsh
 source $ZDOTDIR/fzf.zsh
+source $ZDOTDIR/op.zsh
 
 # Profiling
 # zprof
