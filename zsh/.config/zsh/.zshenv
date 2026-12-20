@@ -17,6 +17,8 @@ export XDG_CONFIG_HOME="${HOME}/.config"
 export XDG_STATE_HOME="${HOME}/.local/state"
 # user-specific non-essential data files
 export XDG_CACHE_HOME="${HOME}/.cache"
+# not in the XDG spec, but commonly used
+export XDG_BIN_HOME="${HOME}/.local/bin"
 
 # zsh specific
 export ZDOTDIR="$XDG_CONFIG_HOME/zsh"

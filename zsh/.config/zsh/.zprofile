@@ -11,6 +11,8 @@ typeset -aU _path
 _path=(
     # home/bin
     ${HOME}/bin
+    # XDG
+    ${XDG_BIN_HOME}
 )
 
 # rust
