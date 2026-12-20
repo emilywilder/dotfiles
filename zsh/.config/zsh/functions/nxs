@@ -1,8 +1,12 @@
 #!/usr/bin/env zsh
 
-# nxs — search nixpkgs
+# nxs — search nixpkgs, printing attribute names only
 #   nxs PATTERN [PATTERN...]
 
 nxs() {
-  nix search nixpkgs "$@"
+  emulate -L zsh
+
+  nix search nixpkgs "$@" --json 2>/dev/null \
+    | jq -r 'keys[] | split(".")[2:] | join(".")' \
+    | sort
 }
