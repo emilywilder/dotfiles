@@ -14,17 +14,21 @@ nxs() {
   zparseopts -D -F -K -- a=o_all d=o_desc l=o_long f:=o_flake || return 2
   (( $# )) || { print -u2 "usage: nxs [-a] [-d] [-l] [-f flake] PATTERN..."; return 2 }
 
-  local flake=${o_flake[-1]:-nixpkgs}
-  nix search "$flake" "$@" --json 2>/dev/null \
-    | jq -r \
-      --argjson all  ${${o_all:+true}:-false} \
-      --argjson desc ${${o_desc:+true}:-false} \
-      --argjson long ${${o_long:+true}:-false} '
-      to_entries[]
-      | (.key | split(".")[2:]) as $path          # drop legacyPackages.<system>
-      | select($all or ($path | length) == 1)      # top-level attrs only
-      | select($desc or all($ARGS.positional[]; . as $re | $path[-1] | test($re; "i")))
-      | if $long then [($path | join(".")), .value.version, .value.description] | @tsv
-        else $path | join(".") end
-    ' --args "$@" | sort | if (( $#o_long )); then column -t -s $'\t'; else cat; fi
+  local flake=${o_flake[-1]:-nixpkgs} json
+  json=$(nix search "$flake" "$@" --json 2>/dev/null) || {
+    print -u2 "nxs: nix search failed (run it without 2>/dev/null to see why)"
+    return 1
+  }
+
+  print -r -- "$json" | jq -r \
+    --argjson all  ${${o_all:+true}:-false} \
+    --argjson desc ${${o_desc:+true}:-false} \
+    --argjson long ${${o_long:+true}:-false} '
+    to_entries[]
+    | (.key | split(".")[2:]) as $path          # drop legacyPackages.<system>
+    | select($all or ($path | length) == 1)      # top-level attrs only
+    | select($desc or all($ARGS.positional[]; . as $re | $path[-1] | test($re; "i")))
+    | if $long then [($path | join(".")), .value.version, .value.description] | @tsv
+      else $path | join(".") end
+  ' --args "$@" | sort | if (( $#o_long )); then column -t -s $'\t'; else cat; fi
 }
