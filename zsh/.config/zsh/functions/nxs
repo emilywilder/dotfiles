@@ -1,0 +1,8 @@
+#!/usr/bin/env zsh
+
+# nxs — search nixpkgs
+#   nxs PATTERN [PATTERN...]
+
+nxs() {
+  nix search nixpkgs "$@"
+}
