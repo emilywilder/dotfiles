@@ -1,3 +1,3 @@
-if which direnv >/dev/null; then
+if (( $+commands[direnv] )); then
     eval "$(direnv hook zsh)"
 fi

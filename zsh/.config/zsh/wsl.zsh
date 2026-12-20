@@ -1,4 +1,4 @@
-if which wslpath &>/dev/null && which cmd.exe &>/dev/null; then
+if (( $+commands[wslpath] && $+commands[cmd.exe] )); then
     () {
         # don't use ksharrays here
         emulate -L zsh

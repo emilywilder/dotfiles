@@ -1,3 +1,3 @@
-if which just >/dev/null; then
+if (( $+commands[just] )); then
     eval "$(just --completions zsh)"
 fi

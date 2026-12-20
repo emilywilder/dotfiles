@@ -41,7 +41,7 @@ fpath+=($ZSH_FUNCTIONS_BASEDIR)
     # check that these programs exist before loading their functions
     local _program
     for _program in $supported_programs; do
-        if which ${_program} >/dev/null; then
+        if (( $+commands[$_program] )); then
             # construct variable expansion necessary to reference the array
             # specific to the iterated program
             local _varname="\${(A)functions_$_program}"

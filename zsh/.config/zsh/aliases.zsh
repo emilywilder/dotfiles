@@ -1,4 +1,4 @@
-if which eza >/dev/null; then
+if (( $+commands[eza] )); then
     alias ls='eza --icons=auto'
     alias l='ls -lhM --git'
     alias lsd='l -D'
@@ -12,7 +12,7 @@ else
     alias lst='l -rt'
 fi
 alias paths='echo ${PATH//:/\\n}'
-if which nvim >/dev/null; then
+if (( $+commands[nvim] )); then
     alias vi='nvim'
 else
     alias vi='vim'

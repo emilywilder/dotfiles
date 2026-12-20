@@ -2,7 +2,7 @@
 
 if [ $# -eq 1 ]; then
     plutil -convert json ${1} -o - |
-      if which jq >/dev/null; then jq; else cat; fi
+      if (( $+commands[jq] )); then jq; else cat; fi
 else
     echo "usage: ${funcstack[-1]} <plist path>" >&2
     return 1

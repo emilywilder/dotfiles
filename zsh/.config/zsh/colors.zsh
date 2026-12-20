@@ -8,12 +8,12 @@ export CLICOLOR
 # see `dircolors -p` for information on format
 
 # set and export LS_COLORS with dircolors if available
-if which dircolors >/dev/null; then
+if (( $+commands[dircolors] )); then
     eval $(dircolors $XDG_CONFIG_HOME/dircolors/emily256.dircolors)
 fi
 
 # eza
-if which eza >/dev/null; then
+if (( $+commands[eza] )); then
     # on macOS eza sets the config dir to ~/Library/Application Support/eza
     # force to use XDG for all platforms
     export EZA_CONFIG_DIR="$XDG_CONFIG_HOME/eza"

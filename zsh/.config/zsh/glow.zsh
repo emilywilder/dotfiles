@@ -1,3 +1,3 @@
-if which glow >/dev/null; then
+if (( $+commands[glow] )); then
     eval "$(glow completion zsh)"
 fi

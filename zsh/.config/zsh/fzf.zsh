@@ -1,5 +1,5 @@
 #!/usr/bin/env zsh
 
-if which fzf >/dev/null; then
+if (( $+commands[fzf] )); then
     eval "$(fzf --zsh)"
 fi

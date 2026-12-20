@@ -25,7 +25,7 @@ extension=${1:t:e}
 if [[ ${open_map[(I)$extension]} ]]; then
     ${open_map[$extension]} $@
 # Use the open command, if present.
-elif which command open >/dev/null; then
+elif (( $+commands[open] )); then
     command open $@
 else
     print "No program mapped to $extension files." >&2

@@ -1,3 +1,3 @@
-if which atuin >/dev/null; then
+if (( $+commands[atuin] )); then
     eval "$(atuin init zsh)"
 fi
