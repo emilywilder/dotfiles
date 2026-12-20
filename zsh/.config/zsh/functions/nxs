@@ -1,25 +1,28 @@
 #!/usr/bin/env zsh
 
 # nxs — search nixpkgs by attribute name
-#   nxs [-a] [-d] PATTERN [PATTERN...]
+#   nxs [-a] [-d] [-l] PATTERN [PATTERN...]
 #   -a  include nested sets (python3Packages.*, kdePackages.*, …)
 #   -d  also match descriptions (nix search's default behaviour)
+#   -l  long output: attr  version  description
 # Multiple patterns are ANDed; matching is case-insensitive.
 
 nxs() {
   emulate -L zsh
-  local -a o_all o_desc
-  zparseopts -D -F -K -- a=o_all d=o_desc || return 2
-  (( $# )) || { print -u2 "usage: nxs [-a] [-d] PATTERN..."; return 2 }
+  local -a o_all o_desc o_long
+  zparseopts -D -F -K -- a=o_all d=o_desc l=o_long || return 2
+  (( $# )) || { print -u2 "usage: nxs [-a] [-d] [-l] PATTERN..."; return 2 }
 
   nix search nixpkgs "$@" --json 2>/dev/null \
     | jq -r \
       --argjson all  ${${o_all:+true}:-false} \
-      --argjson desc ${${o_desc:+true}:-false} '
+      --argjson desc ${${o_desc:+true}:-false} \
+      --argjson long ${${o_long:+true}:-false} '
       to_entries[]
       | (.key | split(".")[2:]) as $path          # drop legacyPackages.<system>
       | select($all or ($path | length) == 1)      # top-level attrs only
       | select($desc or all($ARGS.positional[]; . as $re | $path[-1] | test($re; "i")))
-      | $path | join(".")
-    ' --args "$@" | sort
+      | if $long then [($path | join(".")), .value.version, .value.description] | @tsv
+        else $path | join(".") end
+    ' --args "$@" | sort | if (( $#o_long )); then column -t -s $'\t'; else cat; fi
 }
