@@ -35,9 +35,9 @@ if (( ${+commands[wslpath]} && ${+commands[cmd.exe]} )); then
             local value=${(j:=:)_split[@]:1}
             # if we have a value and name is a member of names
             # for the array test:
-            #    r    Reverse  subscripting
-            #    e    use plain string matching (so parenthesis aren't used as regex)
-            if [[ -n $value && ${names[(re)$name]} == $name ]]; then
+            #    M          keep only the elements that match, instead of removing them
+            #    :#$name    match the whole element; $name is literal (no $~), so '(x86)' isn't a pattern
+            if [[ -n $value && -n ${(M)names:#$name} ]]; then
                 # replace '(x86)' with 'W32' since ZSH can't use parenthesis for environment variable names
                 export "${name/\(x86\)/W32}=$(wslpath -u $value)"
             fi
