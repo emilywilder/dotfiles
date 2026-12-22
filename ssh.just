@@ -24,13 +24,12 @@ uninstall:
 [windows]
 install:
     New-Item -ItemType Directory -Force "$HOME/.ssh", "$env:LOCALAPPDATA/1Password/config/ssh" | Out-Null
-    Remove-Item 1password/.config/1Password/ssh/agent.toml -ErrorAction Ignore
-    New-Item -ItemType HardLink -Path 1password/.config/1Password/ssh/agent.toml -Value "1password/.config/1Password/ssh/$((hostname).ToLower()).toml" | Out-Null
-    staux.ps1 -Dir . -Target $HOME -Stow ssh
-    staux.ps1 -Dir 1password/.config -Target "$env:LOCALAPPDATA/1Password/config" -Stow 1Password
+    New-Item -ItemType HardLink -Force -Path 1password/.config/1Password/ssh/agent.toml -Value "1password/.config/1Password/ssh/$((hostname).ToLower()).toml" | Out-Null
+    staux -Dir . -Target $HOME -Stow ssh
+    staux -Dir 1password/.config -Target "$env:LOCALAPPDATA/1Password/config" -Stow 1Password
 
 # Remove the staux links. Run this before updating the repo.
 [windows]
 uninstall:
-    staux.ps1 -Dir . -Target $HOME -Delete ssh
-    staux.ps1 -Dir 1password/.config -Target "$env:LOCALAPPDATA/1Password/config" -Delete 1Password
+    staux -Dir . -Target $HOME -Delete ssh
+    staux -Dir 1password/.config -Target "$env:LOCALAPPDATA/1Password/config" -Delete 1Password
