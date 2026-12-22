@@ -2,6 +2,11 @@
 item = "ssh-github-athena"
 vault = "Private"
 
+# Used by athena-nixos over the forwarded agent
+[[ssh-keys]]
+item = "ssh-github-athena-nixos"
+vault = "Private"
+
 [[ssh-keys]]
 item = "ssh-homelab-athena"
 vault = "Private"
