@@ -40,6 +40,7 @@ source $ZDOTDIR/direnv.zsh
 source $ZDOTDIR/atuin.zsh
 source $ZDOTDIR/plugins.zsh
 source $ZDOTDIR/wsl.zsh
+source $ZDOTDIR/ssh-session.zsh
 source $ZDOTDIR/just.zsh
 source $ZDOTDIR/glow.zsh
 source $ZDOTDIR/fzf.zsh
