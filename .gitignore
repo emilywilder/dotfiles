@@ -17,3 +17,5 @@
 !/ssh/.ssh/keys/
 /ssh/.ssh/keys/*
 !/ssh/.ssh/keys/*.pub
+# 1password files
+/1password/.config/1Password/ssh/agent.toml

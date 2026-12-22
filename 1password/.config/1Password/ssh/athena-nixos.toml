@@ -1,0 +1,12 @@
+[[ssh-keys]]
+item = "ssh-github-athena-nixos"
+vault = "Private"
+
+[[ssh-keys]]
+item = "ssh-homelab-athena-nixos"
+vault = "Private"
+
+# TEMPORARY: remove in stage 7
+[[ssh-keys]]
+item = "w2zxnols7f7afgyj55hj6lk7ba"
+vault = "Private"

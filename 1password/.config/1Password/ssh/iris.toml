@@ -1,0 +1,12 @@
+[[ssh-keys]]
+item = "ssh-github-iris"
+vault = "Private"
+
+[[ssh-keys]]
+item = "ssh-homelab-iris"
+vault = "Private"
+
+# TEMPORARY: remove in stage 7
+[[ssh-keys]]
+item = "w2zxnols7f7afgyj55hj6lk7ba"
+vault = "Private"
