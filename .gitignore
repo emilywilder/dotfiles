@@ -8,3 +8,7 @@
 /flake.lock
 # direnv cache (use flake)
 /.direnv/
+# ssh public keys
+!/ssh/.ssh/keys/
+/ssh/.ssh/keys/*
+!/ssh/.ssh/keys/*.pub
