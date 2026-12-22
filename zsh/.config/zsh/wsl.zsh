@@ -44,3 +44,10 @@ if (( ${+commands[wslpath]} && ${+commands[cmd.exe]} )); then
         done
     }
 fi
+
+# No Windows programs here, as in an SSH session: use the Linux ones
+if [[ -r /proc/version && $(</proc/version) == *[Mm]icrosoft* ]] && (( ! ${+commands[ssh.exe]} )); then
+    export GIT_CONFIG_COUNT=2
+    export GIT_CONFIG_KEY_0=core.sshCommand GIT_CONFIG_VALUE_0=ssh
+    export GIT_CONFIG_KEY_1=gpg.ssh.program GIT_CONFIG_VALUE_1=ssh-keygen
+fi
