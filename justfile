@@ -10,16 +10,19 @@ mod stow
 # Module for git recipes.
 [group("modules")]
 mod git
+# Module for SSH and 1Password recipes.
+[group("modules")]
+mod ssh
 
 [private]
 default:
     @just --list
 
 [unix]
-install: git::install stow::install
+install: git::install ssh::install stow::install
 
 [unix]
-uninstall: stow::uninstall git::uninstall
+uninstall: stow::uninstall ssh::uninstall git::uninstall
 
 # Run all tests.
 [group("tests")]
