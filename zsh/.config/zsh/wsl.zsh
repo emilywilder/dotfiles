@@ -1,4 +1,4 @@
-if (( $+commands[wslpath] && $+commands[cmd.exe] )); then
+if (( ${+commands[wslpath]} && ${+commands[cmd.exe]} )); then
     () {
         # don't use ksharrays here
         emulate -L zsh
