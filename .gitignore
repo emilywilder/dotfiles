@@ -8,6 +8,11 @@
 /flake.lock
 # direnv cache (use flake)
 /.direnv/
+# ssh config files
+/ssh/.ssh/*
+!/ssh/.ssh/config
+!/ssh/.ssh/macos.config
+!/ssh/.ssh/linux.config
 # ssh public keys
 !/ssh/.ssh/keys/
 /ssh/.ssh/keys/*
