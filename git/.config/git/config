@@ -6,9 +6,9 @@
 [merge]
 	ff = only
 [user]
-	name = Emily Lockhart
-	email = validitymaiden@gmail.com
-	signingkey = ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIJMDk7MyQ+p48rILdmYb9A1VJwvpHrRgJReLpT0LnND5
+	name = Emily Wilder
+	email = 1678714+emilywilder@users.noreply.github.com
+	signingkey = ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAACAQCwz0M9/AAQenscnXmHesph2bvtms8mdxlYBJbpGpE3COqqDfqkkLS2ig2axpI5rL4scAAq9p+wPTkyPLFuDTbmPNK3ipRiCrDD/KcZxqVUSQFu/ap41JnTtjladM+PA9EmTgoJkNW4ifAp0ijh7zUUkPMBVsARNznQeDUfGmuKVFCZoIvcxNtPsNaZmZqtNDwx0UBM4/M1bBtBLHloqhvoKIeZ209QWJgTfbEqsQoNohYdP9w0aAGLDUZg9DGgP/xF4Hd6kysK+soCUn60Fun52SAAtY49gS4fvngG0ku6qobjDe3O4JeTAvsAPrUco4alxGybn9HQWg6iYXtxhr3carq1UIqx8gP3hidFMafBBnNEijUo1JnxBu+I8aeC4ilpf63charzq08UK4pT4foobvbwcGvXAkZQq509+sxeXHtROzvq9vQ2sghijUet5JiwykJWp1tSYKJR3D9EvRy4l7+dEH/GmadZ2YsZI3qm0nKa4DZn60sJUQJzBTGUDscMk++cGVy7fcOWLcDGdXcow+jBEoh9g+/rjIYyR4sz1V1KlqKvdyf5om1/yuP9AzGtLGSgLl9MxRd4DTGUM2TQNb+cwRoUW3ICz6+0kNZFk5einlNYvkFntGdieCMV1UMgmMY2/Ee2VMe79oe/bVlFPnIBmx+QlXkNmLHfzbgWMQ==
 [init]
 	defaultBranch = main
 [commit]

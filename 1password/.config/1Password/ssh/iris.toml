@@ -6,6 +6,10 @@ vault = "Private"
 item = "ssh-homelab-iris"
 vault = "Private"
 
+[[ssh-keys]]
+item = "ssh-signing-git"
+vault = "Private"
+
 # TEMPORARY: remove in stage 7
 [[ssh-keys]]
 item = "w2zxnols7f7afgyj55hj6lk7ba"
