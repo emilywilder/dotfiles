@@ -24,6 +24,13 @@ install: git::install ssh::install stow::install
 [unix]
 uninstall: stow::uninstall ssh::uninstall git::uninstall
 
+# Only git and ssh for now: stow has no Windows recipes yet.
+[windows]
+install: git::install ssh::install
+
+[windows]
+uninstall: ssh::uninstall git::uninstall
+
 # Run all tests.
 [group("tests")]
 test: test-pwsh

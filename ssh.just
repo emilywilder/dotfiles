@@ -20,13 +20,13 @@ install:
 uninstall:
     rm -f ssh/.ssh/platform.config 1password/.config/1Password/ssh/agent.toml
 
-# Create real folders, then link with staux.
+# Create real folders, then link with staux. Safe to run again: it restows links that are already there.
 [windows]
 install:
     New-Item -ItemType Directory -Force "$HOME/.ssh", "$env:LOCALAPPDATA/1Password/config/ssh" | Out-Null
     New-Item -ItemType HardLink -Force -Path 1password/.config/1Password/ssh/agent.toml -Value "1password/.config/1Password/ssh/$((hostname).ToLower()).toml" | Out-Null
-    staux -Dir . -Target $HOME -Stow ssh
-    staux -Dir 1password/.config -Target "$env:LOCALAPPDATA/1Password/config" -Stow 1Password
+    staux -Dir . -Target $HOME -Restow ssh
+    staux -Dir 1password/.config -Target "$env:LOCALAPPDATA/1Password/config" -Restow 1Password
 
 # Remove the staux links. Run this before updating the repo.
 [windows]

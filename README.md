@@ -89,9 +89,9 @@ GNU Stow isn't available on Windows, so two companion projects fill in:
   using junctions for directories and hard links for files, so it needs no
   administrator rights or Developer Mode.
 
-With winfiles applied, run `just git install` to link the Windows git config,
-then use staux to link the `powershell`
-package into your home folder:
+With winfiles applied and `staux` available as a command, run `just install` to
+link the Windows git, SSH and 1Password configs, then use staux to link the
+`powershell` package into your home folder:
 
 | Repo path                                         | Linked to                             |
 | ------------------------------------------------- | ------------------------------------- |
