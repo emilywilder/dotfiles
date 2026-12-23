@@ -16,7 +16,7 @@
 	gpgsign = true
 [gpg]
 	format = ssh
-[include]
-	path = local.config
 [gpg "ssh"]
 	allowedSignersFile = ~/.config/git/allowed_signers
+[include]
+	path = local.config
