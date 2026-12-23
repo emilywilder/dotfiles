@@ -13,6 +13,7 @@
 !/ssh/.ssh/config
 !/ssh/.ssh/macos.config
 !/ssh/.ssh/linux.config
+!/ssh/.ssh/wsl.config
 # ssh public keys
 !/ssh/.ssh/keys/
 /ssh/.ssh/keys/*
