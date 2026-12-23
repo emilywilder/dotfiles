@@ -13,7 +13,11 @@ install:
     mkdir -p -m 700 ~/.ssh
     mkdir -p ~/.config/1Password/ssh
     ln -sf {{platform}}.config ssh/.ssh/platform.config
-    ln -sf "$(hostname -s).toml" 1password/.config/1Password/ssh/agent.toml
+    if [ -f "1password/.config/1Password/ssh/$(hostname -s).toml" ]; then \
+        ln -sf "$(hostname -s).toml" 1password/.config/1Password/ssh/agent.toml; \
+    else \
+        rm -f 1password/.config/1Password/ssh/agent.toml; \
+    fi
 
 # Remove this computer's variants from the repo. Run after unstowing.
 [unix]
