@@ -44,3 +44,8 @@ if (( ${+commands[wslpath]} && ${+commands[cmd.exe]} )); then
         done
     }
 fi
+
+# In a local WSL terminal, use Windows' ssh, which can reach 1Password
+if (( ${+commands[ssh.exe]} )) && [[ -z ${SSH_CONNECTION:-} ]]; then
+    alias ssh=ssh.exe ssh-add=ssh-add.exe
+fi
