@@ -33,6 +33,10 @@ ignores (`.stow-local-ignore`):
 - `flake.nix` / `.envrc`: dev shell with `stow` and `just` (loaded by direnv)
 - `.tests/`: Pester tests for PowerShell, ShellSpec tests for zsh
 
+Standalone commands that don't need to run inside the shell (such as
+`git-stash-backup`, `git-email-migrate` and `git-find-by-remote`) live in
+[scripts](https://github.com/emilywilder/scripts), not here.
+
 ## Requirements
 
 - [`just`](https://github.com/casey/just)
