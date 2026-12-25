@@ -25,6 +25,7 @@ is linked to `~/.config/git/config`.
 | `dircolors`, `eza` | `ls`/`eza` colours                                            |
 | `glow`      | Markdown viewer                                                      |
 | `nix`, `nixpkgs` | Nix and nixpkgs user config                                     |
+| `claude`    | Claude Code instructions shared by every project (`~/.claude/rules`) |
 
 Repo tooling lives in dot-files and dot-folders at the root, which stow
 ignores (`.stow-local-ignore`):
@@ -94,7 +95,7 @@ GNU Stow isn't available on Windows, so two companion projects fill in:
   administrator rights or Developer Mode.
 
 With winfiles applied and `staux` available as a command, run `just install` to
-link the Windows git, SSH and 1Password configs, then use staux to link the
+link the Windows git, SSH, 1Password and Claude Code configs, then use staux to link the
 `powershell` package into your home folder:
 
 | Repo path                                         | Linked to                             |

@@ -13,23 +13,26 @@ mod git
 # Module for SSH and 1Password recipes.
 [group("modules")]
 mod ssh
+# Module for Claude Code recipes.
+[group("modules")]
+mod claude
 
 [private]
 default:
     @just --list
 
 [unix]
-install: git::install ssh::install stow::install
+install: git::install ssh::install claude::install stow::install
 
 [unix]
 uninstall: stow::uninstall ssh::uninstall git::uninstall
 
-# Only git and ssh for now: stow has no Windows recipes yet.
+# Only git, ssh and claude for now: stow has no Windows recipes yet.
 [windows]
-install: git::install ssh::install
+install: git::install ssh::install claude::install
 
 [windows]
-uninstall: ssh::uninstall git::uninstall
+uninstall: claude::uninstall ssh::uninstall git::uninstall
 
 # Run all tests.
 [group("tests")]

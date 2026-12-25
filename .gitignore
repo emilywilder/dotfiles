@@ -20,3 +20,9 @@
 !/ssh/.ssh/keys/*.pub
 # 1password files
 /1password/.config/1Password/ssh/agent.toml
+# claude code: only shared instructions
+/claude/.claude/*
+!/claude/.claude/rules/
+!/claude/.claude/skills/
+!/claude/.claude/agents/
+!/claude/.claude/output-styles/
